@@ -421,7 +421,7 @@ impl Backend {
                 query,
                 limit,
                 language,
-                parse_mode(mode.as_deref()),
+                parse_mode(mode.as_deref())?,
                 rerank,
                 sel,
             ),
@@ -447,14 +447,9 @@ impl Backend {
         mode: Option<String>,
         sel: &devctx_search::KindSel,
     ) -> Result<String, String> {
-        do_search_project(
-            project,
-            query,
-            limit,
-            language,
-            mode.as_deref().unwrap_or("vector"),
-            sel,
-        )
+        let mode = mode.unwrap_or_else(|| "vector".into());
+        parse_mode(Some(&mode))?;
+        do_search_project(project, query, limit, language, &mode, sel)
     }
 
     pub fn read_file(

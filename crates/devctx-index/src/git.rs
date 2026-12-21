@@ -138,6 +138,29 @@ impl GitRepo {
         Ok(std::fs::read_to_string(self.root.join(rel))?)
     }
 
+    /// Tracked paths whose work tree or index differs from `HEAD`.
+    ///
+    /// Includes staged and unstaged modifications and deletions. Empty when
+    /// git cannot answer (no commits yet, or not a repository).
+    pub fn dirty_tracked(&self) -> Result<Vec<String>> {
+        let out = run(&self.root, &["diff", "--name-only", "HEAD"])?;
+        Ok(out
+            .lines()
+            .filter(|l| !l.is_empty())
+            .map(str::to_string)
+            .collect())
+    }
+
+    /// Untracked files git is not ignoring (`--exclude-standard`).
+    pub fn untracked(&self) -> Result<Vec<String>> {
+        let out = run(&self.root, &["ls-files", "--others", "--exclude-standard"])?;
+        Ok(out
+            .lines()
+            .filter(|l| !l.is_empty())
+            .map(str::to_string)
+            .collect())
+    }
+
     /// Whether `branch` exists as a local branch.
     ///
     /// Indexing a branch git does not have is an error, not something to

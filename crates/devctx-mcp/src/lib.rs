@@ -52,9 +52,9 @@ struct SearchReq {
     /// Retrieval mode: "vector" (default), "keyword" (BM25), or "hybrid".
     #[serde(default)]
     mode: Option<String>,
-    /// Reorder results with a cross-encoder (default true). Much slower —
-    /// seconds rather than milliseconds — so set false when latency matters
-    /// more than the exact ordering.
+    /// Reorder results with a cross-encoder. The request flag defaults to on,
+    /// but reranking still requires `reranking.enabled` in the project config,
+    /// which is off by default because the cross-encoder dominates latency.
     #[serde(default)]
     rerank: Option<bool>,
     /// Keep only one kind of file: "code", "test", "doc" or "config". Without
@@ -122,11 +122,32 @@ struct RememberReq {
     /// "global" (every project on the machine).
     #[serde(default)]
     scope: Option<String>,
-    /// Comma-separated files this memory is about. Worth filling in: it is what
+    /// Files this memory is about: a comma-separated string (`"a.rs,b.rs"`) or
+    /// a JSON array of paths (`["a.rs", "b.rs"]`). Worth filling in: it is what
     /// links the memory to the symbols in those files, so `memories_by_symbol`
     /// can surface it to whoever lands on that code later.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_files")]
     files: Option<String>,
+}
+
+/// Accept `remember.files` as either a comma-separated string or a JSON array
+/// of strings, so older callers and MCP clients that send a list both work.
+fn deserialize_files<'de, D>(deserializer: D) -> Result<Option<String>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::Deserialize;
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Files {
+        One(String),
+        Many(Vec<String>),
+    }
+    Ok(match Option::<Files>::deserialize(deserializer)? {
+        None => None,
+        Some(Files::One(s)) => Some(s),
+        Some(Files::Many(v)) => Some(v.join(",")),
+    })
 }
 
 /// Parameters for the `recall` tool.
@@ -949,6 +970,12 @@ impl DevctxServer {
         chunks (file, lines, symbol, text) as JSON."
     )]
     async fn search(&self, Parameters(req): Parameters<SearchReq>) -> Result<String, ErrorData> {
+        if let Err(e) = state::validate_search_query(&req.query) {
+            return Err(ErrorData::invalid_params(e, None));
+        }
+        if let Err(e) = state::parse_mode(req.mode.as_deref()) {
+            return Err(ErrorData::invalid_params(e, None));
+        }
         // Bound to a group and asked nothing more specific, "search" means the
         // product — every member — not whichever member happens to be open.
         // A `project` names one and takes precedence: the caller was specific.
@@ -980,7 +1007,7 @@ impl DevctxServer {
             kind: req.kind.clone(),
             include_tests: req.include_tests,
         };
-        run_blocking(move || {
+        match run_blocking(move || {
             backend.search(
                 &req.query,
                 req.limit.unwrap_or(10),
@@ -991,7 +1018,13 @@ impl DevctxServer {
             )
         })
         .await
-        .map(|out| Self::annotate(out, resolved))
+        {
+            Ok(out) => Ok(Self::annotate(out, resolved)),
+            Err(e) if state::is_validation_error(&e.message) => {
+                Err(ErrorData::invalid_params(e.message, None))
+            }
+            Err(e) => Err(e),
+        }
     }
 
     /// Read a file (optionally a line range) from the repository.
@@ -1218,8 +1251,14 @@ impl DevctxServer {
             kind: req.kind.clone(),
             include_tests: req.include_tests,
         };
+        if let Err(e) = state::validate_search_query(&req.query) {
+            return Err(ErrorData::invalid_params(e, None));
+        }
+        if let Err(e) = state::parse_mode(req.mode.as_deref()) {
+            return Err(ErrorData::invalid_params(e, None));
+        }
         let Some(backend) = self.maybe_bound() else {
-            return run_blocking(move || {
+            return match run_blocking(move || {
                 state::do_search_project(
                     &req.project,
                     &req.query,
@@ -1229,7 +1268,14 @@ impl DevctxServer {
                     &sel,
                 )
             })
-            .await;
+            .await
+            {
+                Ok(out) => Ok(out),
+                Err(e) if state::is_validation_error(&e.message) => {
+                    Err(ErrorData::invalid_params(e.message, None))
+                }
+                Err(e) => Err(e),
+            };
         };
         run_blocking(move || {
             backend.search_project(
@@ -2034,5 +2080,25 @@ mod tests {
             .err()
             .expect("unknown");
         assert!(err.message.contains("not a member"), "{}", err.message);
+    }
+
+    #[test]
+    fn remember_files_accepts_a_comma_separated_string() {
+        let req: RememberReq = serde_json::from_value(serde_json::json!({
+            "content": "chose postgres",
+            "files": "src/lib.rs,src/main.rs"
+        }))
+        .unwrap();
+        assert_eq!(req.files.as_deref(), Some("src/lib.rs,src/main.rs"));
+    }
+
+    #[test]
+    fn remember_files_accepts_a_json_array() {
+        let req: RememberReq = serde_json::from_value(serde_json::json!({
+            "content": "chose postgres",
+            "files": ["src/lib.rs", "src/main.rs"]
+        }))
+        .unwrap();
+        assert_eq!(req.files.as_deref(), Some("src/lib.rs,src/main.rs"));
     }
 }

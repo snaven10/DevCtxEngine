@@ -23,7 +23,7 @@ version = "0.10.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/snaven10/DevCtxEngine"
-rust-version = "1.82"
+rust-version = "1.88"
 
 [workspace.dependencies]
 devctx-core = { path = "crates/devctx-core" }

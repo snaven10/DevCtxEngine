@@ -22,8 +22,8 @@ use devctx_mcp::state::{
     do_memories_by_symbol, do_memory_context, do_memory_forget, do_memory_move, do_memory_purge,
     do_memory_refs, do_memory_stats, do_plan_graph, do_plan_status, do_read_file, do_read_symbol,
     do_recall_scoped, do_references_with, do_remember, do_remember_shared, do_routes_for_handler,
-    do_search, do_search_routes, do_summarize, parse_mode, AppState, ContextOpts, MemoriesOpts,
-    Page, PlanListOpts,
+    do_search, do_search_routes, do_summarize, is_validation_error, parse_mode,
+    validate_search_query, AppState, ContextOpts, MemoriesOpts, Page, PlanListOpts,
 };
 use serde::Deserialize;
 
@@ -816,8 +816,9 @@ struct SearchBody {
     language: Option<String>,
     #[serde(default)]
     mode: Option<String>,
-    /// Reorder with the cross-encoder. Defaults to on, matching the config;
-    /// interactive callers turn it off because it dominates latency.
+    /// Reorder with the cross-encoder. The request flag defaults to on, but
+    /// reranking still requires `reranking.enabled` in the project config,
+    /// which is off by default because the cross-encoder dominates latency.
     #[serde(default)]
     rerank: Option<bool>,
     /// `code` | `test` | `doc` | `config`: keep only that kind of file.
@@ -1104,13 +1105,20 @@ async fn memories(State(api): State<Api>, Query(q): Query<MemoriesQuery>) -> Res
 }
 
 async fn search(State(api): State<Api>, Json(b): Json<SearchBody>) -> Response {
-    run(api.state, move |s| {
+    if let Err(e) = validate_search_query(&b.query) {
+        return json_err(StatusCode::BAD_REQUEST, e);
+    }
+    let mode = match parse_mode(b.mode.as_deref()) {
+        Ok(m) => m,
+        Err(e) => return json_err(StatusCode::BAD_REQUEST, e),
+    };
+    match tokio::task::spawn_blocking(move || {
         do_search(
-            s,
+            &api.state,
             &b.query,
             b.limit.unwrap_or(10),
             b.language,
-            parse_mode(b.mode.as_deref()),
+            mode,
             b.rerank.unwrap_or(true),
             &devctx_search::KindSel {
                 kind: b.kind,
@@ -1119,6 +1127,15 @@ async fn search(State(api): State<Api>, Json(b): Json<SearchBody>) -> Response {
         )
     })
     .await
+    {
+        Ok(Ok(body)) => json_ok(body),
+        Ok(Err(e)) if is_validation_error(&e) => json_err(StatusCode::BAD_REQUEST, e),
+        Ok(Err(e)) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
+        Err(e) => json_err(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("task failed: {e}"),
+        ),
+    }
 }
 
 async fn index(State(api): State<Api>, Json(b): Json<IndexBody>) -> Response {
@@ -1444,6 +1461,9 @@ async fn read_file(State(api): State<Api>, Json(b): Json<ReadFileBody>) -> Respo
     {
         Ok(Ok(body)) => json_ok(body),
         Ok(Err(e)) if e.contains("outside this repository") => json_err(StatusCode::BAD_REQUEST, e),
+        Ok(Err(e)) if e.contains("not valid UTF-8") => {
+            json_err(StatusCode::UNSUPPORTED_MEDIA_TYPE, e)
+        }
         Ok(Err(e)) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
         Err(e) => json_err(
             StatusCode::INTERNAL_SERVER_ERROR,
@@ -1929,6 +1949,87 @@ mod tests {
         }
 
         let _ = std::fs::remove_file(&outside);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    async fn post_json(
+        app: axum::Router,
+        uri: &str,
+        body: serde_json::Value,
+    ) -> (HttpStatus, String) {
+        let req = Request::builder()
+            .method("POST")
+            .uri(uri)
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        let resp = app.oneshot(req).await.unwrap();
+        let status = resp.status();
+        let bytes = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, String::from_utf8_lossy(&bytes).into_owned())
+    }
+
+    /// Unknown search modes are a client error, not a silent fallback to vector.
+    #[tokio::test]
+    async fn search_rejects_an_unknown_mode() {
+        let dir =
+            std::env::temp_dir().join(format!("devctx_api_search_mode_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::env::set_var("DEVCTX_NO_AUTOSERVE", "1");
+        let state = Arc::new(AppState::build(test_cfg(&dir)).expect("build test AppState"));
+        let app = router(Api { state, token: None });
+        let (status, body) = post_json(
+            app,
+            "/search",
+            serde_json::json!({ "query": "connect", "mode": "bogus" }),
+        )
+        .await;
+        assert_eq!(status, HttpStatus::BAD_REQUEST, "{body}");
+        assert!(body.contains("invalid search mode"), "{body}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Empty and whitespace-only queries are a client error, not low-score hits.
+    #[tokio::test]
+    async fn search_rejects_an_empty_query() {
+        let dir =
+            std::env::temp_dir().join(format!("devctx_api_search_empty_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::env::set_var("DEVCTX_NO_AUTOSERVE", "1");
+        let state = Arc::new(AppState::build(test_cfg(&dir)).expect("build test AppState"));
+        let app = router(Api { state, token: None });
+        for query in ["", "   "] {
+            let (status, body) = post_json(
+                app.clone(),
+                "/search",
+                serde_json::json!({ "query": query }),
+            )
+            .await;
+            assert_eq!(status, HttpStatus::BAD_REQUEST, "{body}");
+            assert!(body.contains("query is empty"), "{body}");
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `POST /read_file` on a non-UTF-8 file is 415, not 500.
+    #[tokio::test]
+    async fn read_file_rejects_non_utf8_as_unsupported_media() {
+        let dir =
+            std::env::temp_dir().join(format!("devctx_api_read_latin1_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        // 0xE9 is `é` in latin1 and invalid as UTF-8.
+        std::fs::write(dir.join("latin1.txt"), [0xE9, b'\n']).unwrap();
+        std::env::set_var("DEVCTX_NO_AUTOSERVE", "1");
+        let state = Arc::new(AppState::build(test_cfg(&dir)).expect("build test AppState"));
+        let app = router(Api { state, token: None });
+        let (status, body) = read_file_post(app, "latin1.txt").await;
+        assert_eq!(status, HttpStatus::UNSUPPORTED_MEDIA_TYPE, "{body}");
+        assert!(body.contains("not valid UTF-8"), "{body}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
