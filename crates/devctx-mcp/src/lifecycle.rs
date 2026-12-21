@@ -199,11 +199,23 @@ mod tests {
 
     #[test]
     fn a_hanging_probe_gives_up() {
-        // `sleep` ignores `--version`'s meaning and just runs: not a devctx, and
-        // slower than the cap would allow if it were waited on.
+        // A program that ignores `--version` and just sits. `/bin/sleep` used
+        // to do that; GNU coreutils and uutils now print a version and exit,
+        // and the last token of that text can look like a version number.
+        let dir = std::env::temp_dir().join(format!("devctx_hang_probe_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("hang");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::write(&exe, "#!/bin/sh\nexec sleep 30\n").unwrap();
+            std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
         let t = std::time::Instant::now();
-        let got = probe_version(Path::new("/bin/sleep"));
-        assert!(got.is_none());
+        let got = probe_version(&exe);
+        assert!(got.is_none(), "{got:?}");
         assert!(t.elapsed() < Duration::from_secs(5));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
