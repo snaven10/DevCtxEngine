@@ -27,6 +27,7 @@ use devctx_store::Store;
 use devctx_summarize::{create_summarizer, SummarizeSettings};
 use serde_json::{json, Value};
 
+mod detect;
 mod impact;
 mod lookup;
 mod related;
@@ -34,6 +35,7 @@ mod repo_map;
 mod skeleton;
 mod traverse;
 
+pub use detect::{DetectQuery, DEFAULT_DETECT_DEPTH};
 pub use impact::ImpactQuery;
 pub use related::{
     ContextOpts, DEFAULT_GRAPH_HOPS, DEFAULT_RELATED, RELATED_HEADING, RELATED_NOTE,
@@ -1177,7 +1179,10 @@ pub fn validate_search_query(query: &str) -> Result<(), String> {
 /// Whether a tool error is a client validation failure (MCP `invalid_params`,
 /// HTTP 400) rather than an engine fault.
 pub fn is_validation_error(err: &str) -> bool {
-    err.starts_with("invalid search mode") || err.starts_with("query is empty")
+    err.starts_with("invalid search mode")
+        || err.starts_with("query is empty")
+        || err.starts_with("detect_changes:")
+        || err.starts_with("invalid git ref")
 }
 
 /// Resolve `path` to a file that stays inside `root` after `..` and symlinks.
@@ -4605,6 +4610,67 @@ pub fn impact_at(
     .ready()?;
     let budget = env_usize("DEVCTX_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS);
     impact::impact_on(store, &chosen, symbol, depth, q, budget)
+}
+
+/// `detect_changes`: git diff → changed symbols → impact → affected tests.
+pub fn do_detect_changes(state: &AppState, q: &DetectQuery) -> Result<String, String> {
+    q.validate()?;
+    let store = state.open_store()?;
+    let chosen = graph_branch(state, &store).or_else(|e| {
+        // A clean tree can still be reported when nothing is indexed yet.
+        if e.contains("no index") {
+            let git = GitRepo::open(PathBuf::from(state.repo_path()).as_path())
+                .map_err(|err| format!("detect_changes: not a git repository: {err}"))?;
+            Ok(BranchChoice {
+                repo: git.short_name(),
+                branch: git.branch(),
+                fallback: None,
+                indexed: false,
+                extractor_stale: true,
+            })
+        } else {
+            Err(e)
+        }
+    })?;
+    detect::detect_on(
+        &store,
+        &chosen,
+        PathBuf::from(state.repo_path()).as_path(),
+        q,
+    )
+    .map(|v| v.to_string())
+}
+
+/// [`do_detect_changes`] for a caller that holds a store but no [`AppState`].
+pub fn detect_at(
+    store: &devctx_store::Store,
+    root: &std::path::Path,
+    default_branch: Option<&str>,
+    q: &DetectQuery,
+) -> Result<Value, String> {
+    q.validate()?;
+    let git =
+        GitRepo::open(root).map_err(|e| format!("detect_changes: not a git repository: {e}"))?;
+    let repo_path = git.root().to_string_lossy().into_owned();
+    let chosen = pick_graph_branch(
+        store,
+        &git.short_name(),
+        &repo_path,
+        &git.branch(),
+        default_branch,
+    );
+    let chosen = if chosen.indexed {
+        chosen
+    } else {
+        BranchChoice {
+            repo: git.short_name(),
+            branch: git.branch(),
+            fallback: None,
+            indexed: false,
+            extractor_stale: true,
+        }
+    };
+    detect::detect_on(store, &chosen, git.root(), q)
 }
 
 /// `traverse` tool (PLAN-009 TASK-013, DD-16): walk the symbol graph from a

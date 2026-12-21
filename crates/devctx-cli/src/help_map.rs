@@ -51,13 +51,14 @@ const EN: &str = "\
 Commands by job:
   Set up        init · models · mcp configure · projects add
   Index         index · reindex · watch · hooks install · status · repair · compact
-  Read code     search · symbol · context · map · skeleton · impact · traverse · routes · summarize
+  Read code     search · symbol · context · map · skeleton · impact · detect-changes · traverse · routes · summarize
   Memory        remember · recall · memory-stats · memory-forget · memories export|import
   Interfaces    tui · web · api · mcp · serve
 
 Easy to miss:
   impact <symbol>   Everything a change to that symbol would reach, transitively —
                     what other tools call impact analysis.
+  detect-changes    Git diff → changed symbols, impacted callers, affected tests, risk.
   traverse <symbol> Walk the symbol graph hop by hop: calls, imports, hierarchy,
                     members, type uses (--kinds, --dir in|out|both, --depth).
   map               A map of the repo to orient yourself: the signatures that
@@ -78,13 +79,14 @@ const ES: &str = "\
 Comandos por tarea:
   Configurar    init · models · mcp configure · projects add
   Indexar       index · reindex · watch · hooks install · status · repair · compact
-  Leer código   search · symbol · context · map · skeleton · impact · traverse · routes · summarize
+  Leer código   search · symbol · context · map · skeleton · impact · detect-changes · traverse · routes · summarize
   Memoria       remember · recall · memory-stats · memory-forget · memories export|import
   Interfaces    tui · web · api · mcp · serve
 
 Fáciles de pasar por alto:
   impact <símbolo>  Todo lo que alcanzaría un cambio en ese símbolo, de forma
                     transitiva — el análisis de impacto.
+  detect-changes    Diff de git → símbolos cambiados, llamadores, tests afectados, riesgo.
   traverse <símbolo> Recorrer el grafo de símbolos salto a salto: llamadas,
                     imports, jerarquía, miembros, usos de tipo (--kinds, --dir, --depth).
   map               Un mapa del repo para orientarse: las firmas que importan

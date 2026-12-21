@@ -838,6 +838,23 @@ fn skeleton_refuses_an_empty_file() {
     assert!(message.contains("file is required"), "{message}");
 }
 
+/// `detect_changes` is a tool of the MCP, and a depth over 4 is refused
+/// with its message before any server is reached.
+#[test]
+fn detect_changes_refuses_a_depth_over_four() {
+    let tmp = Tmp::new("detect_depth");
+    let home = tmp.home();
+    let repo = tmp.repo("proj");
+    devctx(&home, &repo, &["projects", "add", ".", "--init"]);
+    let message = call_tool_error(
+        &home,
+        &repo,
+        "detect_changes",
+        serde_json::json!({ "depth": 9 }),
+    );
+    assert!(message.contains("depth must be"), "{message}");
+}
+
 /// PLAN-009 TASK-011: `repo_map` is a tool of the MCP, and a budget of 0 is
 /// refused with its message before any server is reached.
 #[test]
