@@ -953,6 +953,13 @@ pub fn exclude_fingerprint(patterns: &[String]) -> String {
     format!("{h:016x}")
 }
 
+/// Whether the indexer would keep `file` out of the index: one of DevCtxEngine's
+/// own directories, or a path matched by the compiled exclude set.
+pub fn path_kept_out_of_index(file: &str, exclude: &Gitignore) -> bool {
+    let path = Path::new(file);
+    is_own_artifact(path) || exclude.matched_path_or_any_parents(path, false).is_ignore()
+}
+
 /// Compile `indexing.exclude` into a matcher.
 ///
 /// Reusing the gitignore engine rather than a plain glob is deliberate: a rule
@@ -960,7 +967,7 @@ pub fn exclude_fingerprint(patterns: &[String]) -> String {
 /// depth — which is what anyone writing these patterns expects. An unparseable
 /// pattern is dropped rather than failing the run; refusing to index because one
 /// line of config is malformed helps nobody.
-pub(crate) fn build_exclude(patterns: &[String]) -> Gitignore {
+pub fn build_exclude(patterns: &[String]) -> Gitignore {
     if patterns.is_empty() {
         return Gitignore::empty();
     }

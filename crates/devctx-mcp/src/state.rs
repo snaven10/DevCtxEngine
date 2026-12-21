@@ -16,7 +16,10 @@ use devctx_core::plans::{self, Analysis, Plan, PlansRoot};
 use devctx_core::procmem;
 use devctx_core::{SearchFilter, SearchResult};
 use devctx_embed::{create_provider, EmbedSettings, EmbeddingProvider};
-use devctx_index::{run as index_run, GitRepo, IndexRequest, ProgressSink};
+use devctx_index::{
+    build_exclude, content_hash, path_kept_out_of_index, run as index_run, GitRepo, IndexRequest,
+    ProgressSink,
+};
 use devctx_memory::{memory_context, memory_stats, recall, remember, RecallQuery, RememberRequest};
 use devctx_rerank::{create_reranker, RerankSettings, Reranker};
 use devctx_search::SearchMode;
@@ -685,6 +688,7 @@ pub fn do_search(
     rerank: bool,
     sel: &devctx_search::KindSel,
 ) -> Result<String, String> {
+    validate_search_query(query)?;
     let (items, fallback, reader) =
         search_items_with(state, query, limit, language, mode, rerank, sel, true)?;
     let budget = env_usize("DEVCTX_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS);
@@ -1144,12 +1148,36 @@ pub fn graph_target(
 }
 
 /// Parse an optional mode string into a [`SearchMode`] (default vector).
-pub fn parse_mode(mode: Option<&str>) -> SearchMode {
-    match mode.map(str::to_ascii_lowercase).as_deref() {
-        Some("keyword") => SearchMode::Keyword,
-        Some("hybrid") => SearchMode::Hybrid,
-        _ => SearchMode::Vector,
+///
+/// Unknown values are rejected rather than silently treated as `vector`.
+/// An omitted, empty, or whitespace-only mode keeps the previous default.
+pub fn parse_mode(mode: Option<&str>) -> Result<SearchMode, String> {
+    match mode.map(str::trim).filter(|s| !s.is_empty()) {
+        None => Ok(SearchMode::Vector),
+        Some(m) => match m.to_ascii_lowercase().as_str() {
+            "vector" => Ok(SearchMode::Vector),
+            "keyword" => Ok(SearchMode::Keyword),
+            "hybrid" => Ok(SearchMode::Hybrid),
+            other => Err(format!(
+                "invalid search mode `{other}`: expected \"vector\", \"keyword\", or \"hybrid\""
+            )),
+        },
     }
+}
+
+/// Reject empty or whitespace-only search queries.
+pub fn validate_search_query(query: &str) -> Result<(), String> {
+    if query.trim().is_empty() {
+        Err("query is empty: pass a non-empty search string".into())
+    } else {
+        Ok(())
+    }
+}
+
+/// Whether a tool error is a client validation failure (MCP `invalid_params`,
+/// HTTP 400) rather than an engine fault.
+pub fn is_validation_error(err: &str) -> bool {
+    err.starts_with("invalid search mode") || err.starts_with("query is empty")
 }
 
 /// Resolve `path` to a file that stays inside `root` after `..` and symlinks.
@@ -1217,8 +1245,13 @@ pub fn do_read_file(
     end_line: Option<usize>,
 ) -> Result<String, String> {
     let full = resolve_repo_file(&state.root, path)?;
-    let content =
-        std::fs::read_to_string(&full).map_err(|e| format!("reading {}: {e}", full.display()))?;
+    let bytes = std::fs::read(&full).map_err(|e| format!("reading {}: {e}", full.display()))?;
+    let content = String::from_utf8(bytes).map_err(|_| {
+        format!(
+            "{} is not valid UTF-8 text (binary or another encoding)",
+            path
+        )
+    })?;
     // A caller that named a range has already decided how much it wants; capping
     // that would silently deliver less than was asked for. The budget exists for
     // the blind case — "read this file" against something that turns out to be
@@ -1702,6 +1735,8 @@ pub fn do_index_status(state: &AppState) -> Result<String, String> {
                     &devctx_index::extractor_fingerprint(),
                 )
                 .unwrap_or(true);
+            let dirty = work_tree_dirty(state, &git);
+            let unindexed = work_tree_unindexed(state, &store, &git, &r.branch);
             let mut v = json!({
             "indexed": true,
             "branch": r.branch,
@@ -1713,7 +1748,8 @@ pub fn do_index_status(state: &AppState) -> Result<String, String> {
             "chunks": r.chunk_count,
             "indexed_at": r.indexed_at,
             "head_commit": state_git.commit,
-            "up_to_date": r.last_commit == state_git.commit,
+            "up_to_date": r.last_commit == state_git.commit && !unindexed,
+            "dirty": dirty,
             "extractor_stale": stale,
             });
             if stale {
@@ -1761,6 +1797,58 @@ pub fn do_index_status(state: &AppState) -> Result<String, String> {
     }
     value["compaction"] = compaction;
     Ok(value.to_string())
+}
+
+/// Whether the work tree has uncommitted changes the indexer would care about:
+/// tracked modifications/deletions, or untracked files git is not ignoring.
+fn work_tree_dirty(state: &AppState, git: &GitRepo) -> bool {
+    let exclude = build_exclude(&state.cfg.indexing.effective_excludes());
+    let tracked = git.dirty_tracked().unwrap_or_default();
+    let untracked = git.untracked().unwrap_or_default();
+    tracked
+        .iter()
+        .chain(untracked.iter())
+        .any(|p| !path_kept_out_of_index(p, &exclude))
+}
+
+/// Whether the index is missing the current work-tree content of any
+/// indexable dirty or untracked file.
+fn work_tree_unindexed(state: &AppState, store: &Store, git: &GitRepo, branch: &str) -> bool {
+    let exclude = build_exclude(&state.cfg.indexing.effective_excludes());
+    let repo_path = git.root().to_string_lossy();
+    let tracked = git.dirty_tracked().unwrap_or_default();
+    let untracked = git.untracked().unwrap_or_default();
+    for path in tracked.iter().chain(untracked.iter()) {
+        if path_kept_out_of_index(path, &exclude) {
+            continue;
+        }
+        let full = git.root().join(path);
+        let stored = store
+            .get_file_state(&repo_path, branch, path)
+            .ok()
+            .flatten();
+        if !full.exists() {
+            // Deleted from the work tree: stale only if the index still has it.
+            if stored.is_some() {
+                return true;
+            }
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(&full) else {
+            // Unreadable as text: the indexer would not store it as source,
+            // but a tracked modification still means the snapshot moved.
+            if stored.is_some() {
+                return true;
+            }
+            continue;
+        };
+        let hash = content_hash(&text);
+        match stored {
+            Some(fs) if fs.content_hash == hash => {}
+            _ => return true,
+        }
+    }
+    false
 }
 
 /// `plan_status` tool: read `plans/PLAN-*/` (see `plans/PLAN-005-plan-status/`) and answer
@@ -3095,6 +3183,8 @@ pub fn do_search_group(
     only: Option<&[String]>,
     sel: &devctx_search::KindSel,
 ) -> Result<String, String> {
+    validate_search_query(query)?;
+    parse_mode(Some(mode))?;
     let (targets, skipped, reachable, skipped_missing) = group_targets(members, only);
     let results = fan_out_search(&targets, query, limit, language.as_deref(), mode, sel);
 
@@ -3481,6 +3571,8 @@ pub fn do_search_project(
     mode: &str,
     sel: &devctx_search::KindSel,
 ) -> Result<String, String> {
+    validate_search_query(query)?;
+    parse_mode(Some(mode))?;
     let row = central()?
         .show(project)
         .map_err(|e| format!("{project}: {e}"))?;
@@ -7493,6 +7585,25 @@ mod tests {
     }
 
     #[test]
+    fn parse_mode_accepts_known_modes_and_rejects_unknown() {
+        assert_eq!(parse_mode(None).unwrap(), SearchMode::Vector);
+        assert_eq!(parse_mode(Some("")).unwrap(), SearchMode::Vector);
+        assert_eq!(parse_mode(Some("vector")).unwrap(), SearchMode::Vector);
+        assert_eq!(parse_mode(Some("KEYWORD")).unwrap(), SearchMode::Keyword);
+        assert_eq!(parse_mode(Some("hybrid")).unwrap(), SearchMode::Hybrid);
+        let err = parse_mode(Some("bogus")).unwrap_err();
+        assert!(err.contains("invalid search mode"), "{err}");
+        assert!(err.contains("bogus"), "{err}");
+    }
+
+    #[test]
+    fn empty_search_queries_are_rejected() {
+        assert!(validate_search_query("").is_err());
+        assert!(validate_search_query("   \n").is_err());
+        assert!(validate_search_query("connect").is_ok());
+    }
+
+    #[test]
     fn slice_lines_ranges() {
         let c = "a\nb\nc\nd\ne";
         assert_eq!(slice_lines(c, None, None), c);
@@ -11133,6 +11244,74 @@ mod tests {
         assert!(hint.contains("older extractor"), "{hint}");
         assert!(hint.contains("indexed but empty"), "{hint}");
         let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    /// Saving an uncommitted edit to a tracked file leaves the index stale,
+    /// even though HEAD has not moved.
+    #[test]
+    fn status_is_not_up_to_date_after_an_uncommitted_tracked_edit() {
+        let repo =
+            std::env::temp_dir().join(format!("devctx_mcp_status_dirty_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&repo);
+        std::fs::create_dir_all(&repo).unwrap();
+        sh(&repo, &["init", "-q", "-b", "main"]);
+        std::fs::write(repo.join("lib.rs"), "pub fn greet() {}\n").unwrap();
+        sh(&repo, &["add", "-A"]);
+        sh(&repo, &["commit", "-q", "-m", "init"]);
+        // Keep the store outside the work tree so writing it cannot dirty git.
+        let state_dir = std::env::temp_dir().join(format!(
+            "devctx_mcp_status_dirty_state_{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&state_dir);
+        std::fs::create_dir_all(&state_dir).unwrap();
+
+        let mut cfg = ProjectConfig::default();
+        cfg.project.path = repo.to_string_lossy().into_owned();
+        cfg.state_dir = state_dir.to_string_lossy().into_owned();
+        let state = AppState::build(cfg).unwrap();
+        let git = GitRepo::open(&repo).unwrap();
+        let commit = git.state().commit;
+        let repo_path = git.root().to_string_lossy().into_owned();
+        let dim = configured_dimension(&state.cfg);
+        {
+            let store = state.open_store().unwrap();
+            store
+                .save_index_record(&devctx_store::IndexRecord {
+                    repo_path: repo_path.clone(),
+                    branch: "main".into(),
+                    last_commit: commit,
+                    model_name: "m".into(),
+                    model_dimension: dim as i64,
+                    file_count: 1,
+                    symbol_count: 1,
+                    chunk_count: 1,
+                    indexed_at: "2026-10-04T00:00:00Z".into(),
+                })
+                .unwrap();
+            store
+                .save_file_state(&devctx_store::FileState {
+                    repo_path,
+                    branch: "main".into(),
+                    file_path: "lib.rs".into(),
+                    content_hash: content_hash("pub fn greet() {}\n"),
+                    language: "rust".into(),
+                    symbol_count: 1,
+                    chunk_count: 1,
+                })
+                .unwrap();
+        }
+
+        let clean: Value = serde_json::from_str(&do_index_status(&state).unwrap()).unwrap();
+        assert_eq!(clean["up_to_date"], true, "{clean}");
+        assert_eq!(clean["dirty"], false, "{clean}");
+
+        std::fs::write(repo.join("lib.rs"), "pub fn greet() { /* edited */ }\n").unwrap();
+        let dirty: Value = serde_json::from_str(&do_index_status(&state).unwrap()).unwrap();
+        assert_eq!(dirty["up_to_date"], false, "{dirty}");
+        assert_eq!(dirty["dirty"], true, "{dirty}");
+        let _ = std::fs::remove_dir_all(&repo);
+        let _ = std::fs::remove_dir_all(&state_dir);
     }
 
     /// TASK-014: a memory whose `files` field names the file but has no junction

@@ -70,7 +70,30 @@ pub fn write_serve_file(cfg: &ProjectConfig, addr: SocketAddr, token: Option<&st
     }
     std::fs::write(&path, serde_json::to_vec_pretty(&info)?)
         .with_context(|| format!("writing {}", path.display()))?;
+    restrict_serve_file(&path)?;
     Ok(())
+}
+
+/// Keep `serve.json` readable only by the owner: it holds the bearer token.
+fn restrict_serve_file(path: &Path) -> Result<()> {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+            .with_context(|| format!("restricting {}", path.display()))?;
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = path;
+    }
+    Ok(())
+}
+
+/// A random bearer token for an auto-spawned local server.
+fn random_bearer_token() -> Result<String> {
+    let mut bytes = [0u8; 32];
+    getrandom::getrandom(&mut bytes).map_err(|e| anyhow::anyhow!("generating serve token: {e}"))?;
+    Ok(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 
 /// Remove the discovery file (best effort).
@@ -608,14 +631,23 @@ fn spawn_server(cfg: &ProjectConfig) -> Result<Spawned> {
     let mut cmd = std::process::Command::new(&exe);
     // Never inherit the committing worktree's `GIT_*` from a git hook.
     devctx_core::clean_git_env(&mut cmd);
-    cmd.args(["serve", "--addr", &auto_addr(cfg), "--idle", "900"])
-        .current_dir(&cfg.project.path)
-        // Tells `cmd_serve` it was spawned, not typed: it must not kill a
-        // server that is already up.
-        .env(AUTOSPAWN_ENV, "1")
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(sink);
+    let token = random_bearer_token()?;
+    cmd.args([
+        "serve",
+        "--addr",
+        &auto_addr(cfg),
+        "--idle",
+        "900",
+        "--token",
+        &token,
+    ])
+    .current_dir(&cfg.project.path)
+    // Tells `cmd_serve` it was spawned, not typed: it must not kill a
+    // server that is already up.
+    .env(AUTOSPAWN_ENV, "1")
+    .stdin(std::process::Stdio::null())
+    .stdout(std::process::Stdio::null())
+    .stderr(sink);
     // Detach from the parent's process group so it survives the CLI exiting.
     #[cfg(unix)]
     {

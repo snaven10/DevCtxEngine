@@ -4507,6 +4507,9 @@ fn cmd_search(
     hybrid: bool,
     sel: devctx_search::KindSel,
 ) -> Result<()> {
+    if query.trim().is_empty() {
+        bail!("query is empty: pass a non-empty search string");
+    }
     let cfg = load_project()?;
     // Validate before anything starts a server or loads a model.
     let mut rank = sel
