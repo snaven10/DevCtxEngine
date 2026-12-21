@@ -1304,6 +1304,29 @@ impl Remote {
         Ok(impact_answer(self.get(&path)?, q))
     }
 
+    /// `POST /detect_changes`; a server older than the tool answers 404.
+    pub fn detect_changes(&self, q: &devctx_mcp::state::DetectQuery) -> Result<String> {
+        let body = serde_json::to_value(q)?;
+        let missing = std::cell::Cell::new(false);
+        self.send(|r| {
+            let res = r
+                .auth(r.agent().post(&format!("{}/detect_changes", r.base)))
+                .send_json(body.clone())
+                .map_err(Box::new);
+            if let Err(e) = &res {
+                missing.set(matches!(&**e, ureq::Error::Status(404 | 405, _)));
+            }
+            res
+        })
+        .map_err(|e| {
+            if missing.get() {
+                anyhow::anyhow!(devctx_mcp::backend::DETECT_OLD_SERVER)
+            } else {
+                e
+            }
+        })
+    }
+
     /// `POST /traverse`; a server older than the tool answers 404 (405), read
     /// from the status code, and is told as such (review of TASK-013, MINOR 4).
     pub fn traverse(&self, q: &devctx_mcp::state::TraverseQuery) -> Result<String> {

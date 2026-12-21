@@ -1,7 +1,7 @@
 //! `devctx-mcp` — Model Context Protocol server (stdio) exposing DevCtxEngine to agents.
 //!
-//! 27 tools over the indexing pipeline: code (`search`, `read_file`,
-//! `read_symbol`, `get_references`, `impact_analysis`, `traverse`, `repo_map`, `skeleton`,
+//! 28 tools over the indexing pipeline: code (`search`, `read_file`,
+//! `read_symbol`, `get_references`, `impact_analysis`, `detect_changes`, `traverse`, `repo_map`, `skeleton`,
 //! `summarize`), routes,
 //! memory, and project/index management. Built on the official `rmcp` SDK.
 //! See `docs/architecture-spec.md` §8 for the process model.
@@ -308,6 +308,30 @@ struct ImpactReq {
     /// "reason": "dispatch:false" | "min_confidence high"}`.
     #[serde(default)]
     dispatch: Option<bool>,
+}
+
+/// Parameters for the `detect_changes` tool.
+#[derive(serde::Deserialize, rmcp::schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
+struct DetectChangesReq {
+    /// Answer this call from a different project than the one bound (this call only).
+    #[serde(default)]
+    project: Option<String>,
+    /// Git ref the diff starts from (default `HEAD`).
+    #[serde(default)]
+    base: Option<String>,
+    /// Git ref the diff ends at. When set, compare `base..target` (a PR or branch).
+    #[serde(default)]
+    target: Option<String>,
+    /// Inspect staged changes (`git diff --cached`) instead of the work tree.
+    #[serde(default)]
+    staged: Option<bool>,
+    /// How far to walk callers of the changed symbols (default 2, max 4).
+    #[serde(default)]
+    depth: Option<usize>,
+    /// Include untracked files (default true in work-tree mode).
+    #[serde(default)]
+    include_untracked: Option<bool>,
 }
 
 /// Parameters for the `plan_status` tool.
@@ -1383,6 +1407,40 @@ impl DevctxServer {
         run_blocking(move || backend.impact(&req.symbol, req.depth.unwrap_or(3), &q))
             .await
             .map(|out| Self::annotate(out, resolved))
+    }
+
+    /// Git diff → changed symbols, blast radius, affected tests, and risk.
+    #[tool(
+        description = "Detect what a git diff actually touches before you run tests or review a \
+        change. Reads `git diff` (work tree vs HEAD by default; `staged: true` for the index; \
+        `base`/`target` for a commit or PR range), maps hunks onto indexed symbols, walks the \
+        call graph up to `depth` (default 2, max 4), and returns `changed_files`, \
+        `changed_symbols`, `impacted_symbols`, `affected_tests` (direct or transitive, with \
+        distance), and a deterministic `risk` (`low`/`medium`/`high` plus reasons). Call this \
+        before running tests or reviewing a diff/PR. A clean tree returns empty lists and \
+        `risk.level: \"low\"`. Invalid refs or depth are invalid_params. Returns JSON."
+    )]
+    async fn detect_changes(
+        &self,
+        Parameters(req): Parameters<DetectChangesReq>,
+    ) -> Result<String, ErrorData> {
+        let q = state::DetectQuery {
+            base: req.base,
+            target: req.target,
+            staged: req.staged,
+            depth: req.depth,
+            include_untracked: req.include_untracked,
+        };
+        q.validate()
+            .map_err(|e| ErrorData::invalid_params(e, None))?;
+        let (backend, resolved) = self.backend_for(req.project.as_deref())?;
+        match run_blocking(move || backend.detect_changes(&q)).await {
+            Ok(out) => Ok(Self::annotate(out, resolved)),
+            Err(e) if state::is_validation_error(&e.message) => {
+                Err(ErrorData::invalid_params(e.message, None))
+            }
+            Err(e) => Err(e),
+        }
     }
 
     /// Walk the symbol graph from a symbol, along the relations asked.

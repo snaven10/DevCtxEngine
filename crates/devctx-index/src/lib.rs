@@ -7,6 +7,7 @@
 //! matches an already-indexed branch are copied rather than re-embedded.
 //! See `docs/architecture-spec.md` §9.
 
+pub mod diff;
 mod env;
 pub mod error;
 pub mod git;
@@ -19,6 +20,10 @@ mod tsconfig;
 pub use devctx_chunk::content_hash;
 pub use devctx_parse::{
     extractor_fingerprint, lang_for_extension, leading_annotations, raw_text_language,
+};
+pub use diff::{
+    parse_unified_diff, untracked_file_diff, validate_git_ref, DiffHunk, DiffSpec,
+    FileChangeStatus, FileDiff,
 };
 pub use error::{IndexError, Result};
 pub use git::{Change, GitRepo, GitState};

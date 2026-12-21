@@ -10,13 +10,13 @@ use serde_json::{json, Value};
 use crate::repo_map::RepoMapQuery;
 use crate::skeleton::SkeletonQuery;
 use crate::state::{
-    do_backfill_links, do_build_context_with, do_impact_with, do_index, do_index_status,
-    do_list_projects, do_memories_by_file, do_memories_by_symbol, do_memory_context,
-    do_memory_forget, do_memory_move, do_memory_refs, do_memory_stats, do_plan_status,
-    do_read_file, do_read_symbol, do_recall_scoped, do_references_with, do_remember,
-    do_remember_shared, do_repo_map, do_routes_for_handler, do_search, do_search_project,
-    do_search_routes, do_skeleton, do_summarize, do_traverse, parse_mode, AppState, ContextOpts,
-    MemoriesOpts, Page, PlanListOpts, TraverseQuery,
+    do_backfill_links, do_build_context_with, do_detect_changes, do_impact_with, do_index,
+    do_index_status, do_list_projects, do_memories_by_file, do_memories_by_symbol,
+    do_memory_context, do_memory_forget, do_memory_move, do_memory_refs, do_memory_stats,
+    do_plan_status, do_read_file, do_read_symbol, do_recall_scoped, do_references_with,
+    do_remember, do_remember_shared, do_repo_map, do_routes_for_handler, do_search,
+    do_search_project, do_search_routes, do_skeleton, do_summarize, do_traverse, parse_mode,
+    AppState, ContextOpts, DetectQuery, MemoriesOpts, Page, PlanListOpts, TraverseQuery,
 };
 
 /// Connection to a shared server the MCP routes through.
@@ -654,6 +654,18 @@ impl Backend {
                 } else {
                     note_unapplied_impact_filters(raw)
                 })
+            }
+        }
+    }
+
+    /// Git diff → changed symbols, impact, affected tests (`detect_changes`).
+    pub fn detect_changes(&self, q: &DetectQuery) -> Result<String, String> {
+        match self {
+            Backend::Local(s) => do_detect_changes(s, q),
+            Backend::Remote(r, _) => {
+                let body = serde_json::to_value(q).map_err(|e| e.to_string())?;
+                r.post_route("/detect_changes", body)?
+                    .ok_or_else(|| DETECT_OLD_SERVER.to_string())
             }
         }
     }
@@ -1416,6 +1428,11 @@ mod tests {
         assert!(t.elapsed() < Duration::from_secs(5), "{:?}", t.elapsed());
     }
 }
+
+/// What a routed `detect_changes` says when the server answered 404.
+pub const DETECT_OLD_SERVER: &str =
+    "the running devctx serve predates detect_changes (it has no POST /detect_changes): restart it with \
+     devctx serve --stop, and the next call starts the installed binary";
 
 /// What a routed `traverse` says when the server answered 404: it predates
 /// the tool (the route does not exist), so the agent learns how to get one

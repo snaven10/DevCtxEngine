@@ -292,6 +292,27 @@ enum Command {
         #[arg(long)]
         no_dispatch: bool,
     },
+    /// Map a git diff onto changed symbols, impacted callers, and affected tests.
+    DetectChanges {
+        /// Git ref the diff starts from (default HEAD).
+        #[arg(long)]
+        base: Option<String>,
+        /// Git ref the diff ends at (`base..target`).
+        #[arg(long)]
+        target: Option<String>,
+        /// Inspect staged changes (`git diff --cached`).
+        #[arg(long)]
+        staged: bool,
+        /// How far to walk callers of the changed symbols (default 2, max 4).
+        #[arg(long, default_value_t = 2)]
+        depth: usize,
+        /// Skip untracked files (they are included by default in work-tree mode).
+        #[arg(long)]
+        no_untracked: bool,
+        /// `json` or human-readable (default).
+        #[arg(long, default_value = "human")]
+        format: String,
+    },
     /// Walk the symbol graph from a symbol, along the relations asked (calls,
     /// instantiates, imports, inherits, implements, contains, references).
     Traverse {
@@ -750,6 +771,23 @@ fn main() -> Result<()> {
                 max_nodes,
                 dispatch: no_dispatch.then_some(false),
             },
+        ),
+        Command::DetectChanges {
+            base,
+            target,
+            staged,
+            depth,
+            no_untracked,
+            format,
+        } => cmd_detect_changes(
+            devctx_mcp::state::DetectQuery {
+                base,
+                target,
+                staged: staged.then_some(true),
+                depth: Some(depth),
+                include_untracked: if no_untracked { Some(false) } else { None },
+            },
+            format == "json",
         ),
         Command::Traverse {
             symbol,
@@ -2607,6 +2645,101 @@ fn skeleton_file_arg(cwd: &std::path::Path, root: &std::path::Path, file: &str) 
         }
     }
     file.to_string()
+}
+
+/// `devctx detect-changes` — git diff to symbols, impact, tests, and risk.
+fn cmd_detect_changes(q: devctx_mcp::state::DetectQuery, as_json: bool) -> Result<()> {
+    q.validate().map_err(|e| anyhow!(e))?;
+    let cfg = load_project()?;
+    let json: serde_json::Value = match remote::ensure_cli(&cfg)? {
+        Some(r) => serde_json::from_str(&r.detect_changes(&q)?)?,
+        None => {
+            let store = open_store(&cfg, configured_dimension(&cfg))?;
+            devctx_mcp::state::detect_at(
+                &store,
+                &project_root(&cfg)?,
+                cfg.indexing.default_branch(),
+                &q,
+            )
+            .map_err(|e| anyhow!(e))?
+        }
+    };
+    if as_json {
+        println!("{}", serde_json::to_string_pretty(&json)?);
+    } else {
+        print_detect_changes(&json);
+    }
+    Ok(())
+}
+
+fn print_detect_changes(json: &serde_json::Value) {
+    if let Some(s) = json["summary"].as_str() {
+        println!("{s}");
+    }
+    if let Some(level) = json["risk"]["level"].as_str() {
+        println!("risk: {level}");
+        if let Some(reasons) = json["risk"]["reasons"].as_array() {
+            for r in reasons {
+                if let Some(t) = r.as_str() {
+                    println!("  - {t}");
+                }
+            }
+        }
+    }
+    if let Some(files) = json["changed_files"].as_array() {
+        if !files.is_empty() {
+            println!("changed files:");
+            for f in files {
+                println!(
+                    "  {} {} ({} lines)",
+                    f["status"].as_str().unwrap_or("?"),
+                    f["path"].as_str().unwrap_or("?"),
+                    f["changed_lines"].as_u64().unwrap_or(0)
+                );
+            }
+        }
+    }
+    if let Some(syms) = json["changed_symbols"].as_array() {
+        if !syms.is_empty() {
+            println!("changed symbols:");
+            for s in syms {
+                println!(
+                    "  {} — {}:{}",
+                    s["symbol"].as_str().unwrap_or("?"),
+                    s["file"].as_str().unwrap_or("?"),
+                    s["line"].as_i64().unwrap_or(0)
+                );
+            }
+        }
+    }
+    if let Some(syms) = json["impacted_symbols"].as_array() {
+        if !syms.is_empty() {
+            println!("impacted symbols:");
+            for s in syms {
+                println!(
+                    "  {} (depth {}) — {}:{}",
+                    s["symbol"].as_str().unwrap_or("?"),
+                    s["depth"].as_u64().unwrap_or(0),
+                    s["file"].as_str().unwrap_or("?"),
+                    s["line"].as_i64().unwrap_or(0)
+                );
+            }
+        }
+    }
+    if let Some(tests) = json["affected_tests"].as_array() {
+        if !tests.is_empty() {
+            println!("affected tests:");
+            for t in tests {
+                println!(
+                    "  {} [{}] — {}:{}",
+                    t["symbol"].as_str().unwrap_or("?"),
+                    t["reason"].as_str().unwrap_or("?"),
+                    t["file"].as_str().unwrap_or("?"),
+                    t["line"].as_i64().unwrap_or(0)
+                );
+            }
+        }
+    }
 }
 
 /// `devctx traverse` — walk the symbol graph from a symbol.

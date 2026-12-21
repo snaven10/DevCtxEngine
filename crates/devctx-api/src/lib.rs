@@ -17,13 +17,14 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use devctx_core::config::ProjectConfig;
 use devctx_mcp::state::{
-    do_backfill_links, do_build_context_with, do_graph, do_impact_with, do_index_on,
-    do_index_paths, do_index_progress, do_index_status, do_list_projects, do_memories_by_file,
-    do_memories_by_symbol, do_memory_context, do_memory_forget, do_memory_move, do_memory_purge,
-    do_memory_refs, do_memory_stats, do_plan_graph, do_plan_status, do_read_file, do_read_symbol,
-    do_recall_scoped, do_references_with, do_remember, do_remember_shared, do_routes_for_handler,
-    do_search, do_search_routes, do_summarize, is_validation_error, parse_mode,
-    validate_search_query, AppState, ContextOpts, MemoriesOpts, Page, PlanListOpts,
+    do_backfill_links, do_build_context_with, do_detect_changes, do_graph, do_impact_with,
+    do_index_on, do_index_paths, do_index_progress, do_index_status, do_list_projects,
+    do_memories_by_file, do_memories_by_symbol, do_memory_context, do_memory_forget,
+    do_memory_move, do_memory_purge, do_memory_refs, do_memory_stats, do_plan_graph,
+    do_plan_status, do_read_file, do_read_symbol, do_recall_scoped, do_references_with,
+    do_remember, do_remember_shared, do_routes_for_handler, do_search, do_search_routes,
+    do_summarize, is_validation_error, parse_mode, validate_search_query, AppState, ContextOpts,
+    DetectQuery, MemoriesOpts, Page, PlanListOpts,
 };
 use serde::Deserialize;
 
@@ -63,6 +64,7 @@ fn router(api: Api) -> Router {
         .route("/plans/graph", get(plans_graph))
         .route("/impact/:symbol", get(impact))
         .route("/references/:symbol", get(references))
+        .route("/detect_changes", post(detect_changes))
         .route("/traverse", post(traverse))
         .route("/repo-map", get(repo_map))
         .route("/skeleton", get(skeleton))
@@ -1250,6 +1252,23 @@ async fn impact(
     .await
 }
 
+/// `POST /detect_changes`: git diff → changed symbols, impact, affected tests.
+/// Invalid params or git refs are a 400.
+async fn detect_changes(State(api): State<Api>, Json(q): Json<DetectQuery>) -> Response {
+    if let Err(e) = q.validate() {
+        return json_err(StatusCode::BAD_REQUEST, e);
+    }
+    match tokio::task::spawn_blocking(move || do_detect_changes(&api.state, &q)).await {
+        Ok(Ok(body)) => json_ok(body),
+        Ok(Err(e)) if is_validation_error(&e) => json_err(StatusCode::BAD_REQUEST, e),
+        Ok(Err(e)) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
+        Err(e) => json_err(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("task failed: {e}"),
+        ),
+    }
+}
+
 /// `POST /traverse` (PLAN-009 TASK-013): the `traverse` tool, its parameters
 /// as the JSON body (`symbol` or `sym`, `kinds`, `direction`, `depth`, the
 /// filters, `limit`, `offset`). A bad parameter is a 400; an old index is
@@ -2030,6 +2049,48 @@ mod tests {
         let (status, body) = read_file_post(app, "latin1.txt").await;
         assert_eq!(status, HttpStatus::UNSUPPORTED_MEDIA_TYPE, "{body}");
         assert!(body.contains("not valid UTF-8"), "{body}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// `POST /detect_changes` exists; a depth out of range and a flag-like
+    /// git ref are 400s.
+    #[tokio::test]
+    async fn detect_changes_refuses_bad_depth_and_refs() {
+        let dir =
+            std::env::temp_dir().join(format!("devctx_api_detect_changes_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::env::set_var("DEVCTX_NO_AUTOSERVE", "1");
+        let state = Arc::new(AppState::build(test_cfg(&dir)).expect("build test AppState"));
+        let app = router(Api { state, token: None });
+
+        let req = Request::builder()
+            .method("POST")
+            .uri("/detect_changes")
+            .header("content-type", "application/json")
+            .body(Body::from(r#"{"depth":9}"#))
+            .unwrap();
+        let resp = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), HttpStatus::BAD_REQUEST);
+        let body = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let text = String::from_utf8_lossy(&body);
+        assert!(text.contains("depth must be"), "{text}");
+
+        let req = Request::builder()
+            .method("POST")
+            .uri("/detect_changes")
+            .header("content-type", "application/json")
+            .body(Body::from(r#"{"base":"--exec=id"}"#))
+            .unwrap();
+        let resp = app.oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), HttpStatus::BAD_REQUEST);
+        let body = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let text = String::from_utf8_lossy(&body);
+        assert!(text.contains("invalid git ref"), "{text}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
