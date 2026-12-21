@@ -1244,6 +1244,21 @@ impl Remote {
         self.get("/memory/stats")
     }
 
+    /// Forget one memory through the project server, which already looks in
+    /// the local store and then the central daemon.
+    pub fn memory_forget(&self, id: &str) -> Result<String> {
+        self.post("/memory/forget", serde_json::json!({ "id": id }))
+    }
+
+    /// Purge every memory stored under `project` through the server that
+    /// holds this repository's DuckDB lock.
+    pub fn memory_purge(&self, project: &str, dry_run: bool) -> Result<String> {
+        self.post(
+            "/memory/purge",
+            serde_json::json!({ "project": project, "dry_run": dry_run }),
+        )
+    }
+
     pub fn impact(
         &self,
         symbol: &str,

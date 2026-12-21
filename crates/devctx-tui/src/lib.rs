@@ -14,6 +14,7 @@
 //! over a channel, so the event loop never blocks and the UI never freezes.
 //! Reranking is skipped for responsiveness. See `docs/architecture-spec.md`.
 
+use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::time::Duration;
@@ -715,6 +716,11 @@ impl App {
 /// TUI routes all queries through that server (no direct DB access); otherwise
 /// it opens the store locally and loads the embedding model.
 pub fn run(cfg: ProjectConfig, server: Option<ServerConn>) -> anyhow::Result<()> {
+    // `ratatui::init()` panics (`No such device or address`, exit 101) when
+    // stdin or stdout is not a terminal. Fail with a normal error instead.
+    if !std::io::stdin().is_terminal() || !std::io::stdout().is_terminal() {
+        anyhow::bail!("devctx tui needs an interactive terminal (stdin and stdout must be a TTY)");
+    }
     let engine = match server {
         Some(conn) => Engine::Remote {
             base: conn.base,
@@ -1434,5 +1440,21 @@ mod tests {
         }
         assert_eq!(app.prompt.as_ref().unwrap().value, "/repos/new");
         assert_eq!(app.query, "search text", "the query is left untouched");
+    }
+
+    /// Without a TTY, `run` must return a normal error instead of panicking
+    /// inside `ratatui::init()` (`No such device or address`, exit 101).
+    #[test]
+    fn run_without_a_tty_returns_an_error() {
+        use std::io::IsTerminal;
+        if std::io::stdin().is_terminal() && std::io::stdout().is_terminal() {
+            return;
+        }
+        let err = run(ProjectConfig::default(), None).expect_err("no TTY");
+        let msg = err.to_string();
+        assert!(
+            msg.contains("interactive terminal") || msg.contains("TTY"),
+            "{msg}"
+        );
     }
 }
