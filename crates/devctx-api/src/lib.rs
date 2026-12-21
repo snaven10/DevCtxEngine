@@ -19,11 +19,11 @@ use devctx_core::config::ProjectConfig;
 use devctx_mcp::state::{
     do_backfill_links, do_build_context_with, do_graph, do_impact_with, do_index_on,
     do_index_paths, do_index_progress, do_index_status, do_list_projects, do_memories_by_file,
-    do_memories_by_symbol, do_memory_context, do_memory_forget, do_memory_move, do_memory_refs,
-    do_memory_stats, do_plan_graph, do_plan_status, do_read_file, do_read_symbol, do_recall_scoped,
-    do_references_with, do_remember, do_remember_shared, do_routes_for_handler, do_search,
-    do_search_routes, do_summarize, parse_mode, AppState, ContextOpts, MemoriesOpts, Page,
-    PlanListOpts,
+    do_memories_by_symbol, do_memory_context, do_memory_forget, do_memory_move, do_memory_purge,
+    do_memory_refs, do_memory_stats, do_plan_graph, do_plan_status, do_read_file, do_read_symbol,
+    do_recall_scoped, do_references_with, do_remember, do_remember_shared, do_routes_for_handler,
+    do_search, do_search_routes, do_summarize, parse_mode, AppState, ContextOpts, MemoriesOpts,
+    Page, PlanListOpts,
 };
 use serde::Deserialize;
 
@@ -54,6 +54,7 @@ fn router(api: Api) -> Router {
         .route("/recall", post(recall))
         .route("/memories", get(memories))
         .route("/memory/forget", post(memory_forget))
+        .route("/memory/purge", post(memory_purge))
         .route("/memory/move", post(memory_move))
         .route("/memory/stats", get(memory_stats))
         .route("/projects", get(list_projects))
@@ -891,6 +892,13 @@ struct MemoryForgetBody {
 }
 
 #[derive(Deserialize)]
+struct MemoryPurgeBody {
+    project: String,
+    #[serde(default)]
+    dry_run: bool,
+}
+
+#[derive(Deserialize)]
 struct MemoryMoveBody {
     id: String,
     to: String,
@@ -1382,6 +1390,15 @@ async fn memory_forget(State(api): State<Api>, Json(b): Json<MemoryForgetBody>) 
     run(api.state, move |s| do_memory_forget(s, &b.id)).await
 }
 
+/// Drop every memory stored under one project key. The CLI routes
+/// `memory-purge` here while `serve` holds the DuckDB lock.
+async fn memory_purge(State(api): State<Api>, Json(b): Json<MemoryPurgeBody>) -> Response {
+    run(api.state, move |s| {
+        do_memory_purge(s, &b.project, b.dry_run)
+    })
+    .await
+}
+
 /// Move a memory to another tier (local/group/global) or another repository.
 /// Missing for the same reason as `memory_forget` above.
 async fn memory_move(State(api): State<Api>, Json(b): Json<MemoryMoveBody>) -> Response {
@@ -1420,10 +1437,19 @@ async fn routes_for_handler(State(api): State<Api>, Path(handler): Path<String>)
 }
 
 async fn read_file(State(api): State<Api>, Json(b): Json<ReadFileBody>) -> Response {
-    run(api.state, move |s| {
-        do_read_file(s, &b.path, b.start_line, b.end_line)
+    match tokio::task::spawn_blocking(move || {
+        do_read_file(&api.state, &b.path, b.start_line, b.end_line)
     })
     .await
+    {
+        Ok(Ok(body)) => json_ok(body),
+        Ok(Err(e)) if e.contains("outside this repository") => json_err(StatusCode::BAD_REQUEST, e),
+        Ok(Err(e)) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
+        Err(e) => json_err(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("task failed: {e}"),
+        ),
+    }
 }
 
 async fn summarize(State(api): State<Api>, Json(b): Json<SummarizeBody>) -> Response {
@@ -1840,6 +1866,69 @@ mod tests {
             assert!(m.get(k).is_some(), "missing {k}: {v}");
         }
         assert_eq!(m["models"]["embedder"]["loaded"], false, "{v}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    async fn read_file_post(app: axum::Router, path: &str) -> (HttpStatus, String) {
+        let req = Request::builder()
+            .method("POST")
+            .uri("/read_file")
+            .header("content-type", "application/json")
+            .body(Body::from(serde_json::json!({ "path": path }).to_string()))
+            .unwrap();
+        let resp = app.oneshot(req).await.unwrap();
+        let status = resp.status();
+        let body = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, String::from_utf8_lossy(&body).into_owned())
+    }
+
+    /// `POST /read_file` reads an in-repo file and refuses traversal, an
+    /// absolute path outside the root, and a symlink that escapes.
+    #[tokio::test]
+    async fn read_file_is_sandboxed_to_the_project_root() {
+        let dir =
+            std::env::temp_dir().join(format!("devctx_api_read_file_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("inside.rs"), "pub fn inside() {}\n").unwrap();
+        let outside = std::env::temp_dir().join(format!(
+            "devctx_api_read_file_secret_{}",
+            std::process::id()
+        ));
+        std::fs::write(&outside, "LEAKED_HTTP_SECRET\n").unwrap();
+
+        std::env::set_var("DEVCTX_NO_AUTOSERVE", "1");
+        let state = Arc::new(AppState::build(test_cfg(&dir)).expect("build test AppState"));
+        let app = router(Api { state, token: None });
+
+        let (status, body) = read_file_post(app.clone(), "inside.rs").await;
+        assert_eq!(status, HttpStatus::OK, "{body}");
+        assert!(body.contains("pub fn inside()"), "{body}");
+
+        let name = outside.file_name().unwrap().to_string_lossy();
+        let (status, body) = read_file_post(app.clone(), &format!("../{name}")).await;
+        assert_ne!(status, HttpStatus::OK, "{body}");
+        assert_eq!(status, HttpStatus::BAD_REQUEST, "{body}");
+        assert!(!body.contains("LEAKED_HTTP_SECRET"), "{body}");
+
+        let (status, body) = read_file_post(app.clone(), "/etc/passwd").await;
+        assert_ne!(status, HttpStatus::OK, "{body}");
+        assert_eq!(status, HttpStatus::BAD_REQUEST, "{body}");
+        assert!(!body.contains("root:"), "{body}");
+
+        #[cfg(unix)]
+        {
+            let link = dir.join("escape.txt");
+            std::os::unix::fs::symlink(&outside, &link).unwrap();
+            let (status, body) = read_file_post(app, "escape.txt").await;
+            assert_ne!(status, HttpStatus::OK, "{body}");
+            assert_eq!(status, HttpStatus::BAD_REQUEST, "{body}");
+            assert!(!body.contains("LEAKED_HTTP_SECRET"), "{body}");
+        }
+
+        let _ = std::fs::remove_file(&outside);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

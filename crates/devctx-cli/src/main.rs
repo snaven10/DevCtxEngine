@@ -3395,10 +3395,22 @@ fn restore_memories_from_sidecar(
 /// to know which of them answered.
 fn cmd_memory_forget(id: String) -> Result<()> {
     let cfg = load_project()?;
-    // A locked project store is not a reason to give up: the memory is as
-    // likely to be in the central one, and refusing because an unrelated
-    // server holds this project's file would make deleting a shared memory
-    // depend on stopping something that has nothing to do with it.
+    // A running server owns the DuckDB file. Route through it the same way
+    // `memory-stats` does; the server already looks in the project store and
+    // then the central daemon.
+    if let Some(r) = remote::ensure_cli(&cfg)? {
+        let raw = r.memory_forget(&id)?;
+        let v: serde_json::Value =
+            serde_json::from_str(&raw).unwrap_or_else(|_| serde_json::json!({}));
+        if v["forgotten"].as_bool() == Some(true) {
+            let from = v["from"].as_str().unwrap_or("server");
+            println!("Forgot {id} ({from}).");
+            return Ok(());
+        }
+        bail!("no memory with id `{id}` in this project or the central store");
+    }
+    // No server holds the lock: open the project store directly, then the
+    // central store through its daemon (never `Central::open` while it runs).
     match open_store(&cfg, configured_dimension(&cfg)) {
         Ok(store) => {
             if store.forget_memory(&id)? {
@@ -3411,11 +3423,7 @@ fn cmd_memory_forget(id: String) -> Result<()> {
              Stop its server with `devctx serve --stop` if the memory is a local one."
         ),
     }
-    let central = Central::open().context(
-        "opening the central store (if a central daemon is running, stop it first: \
-         `devctx serve --central --stop`)",
-    )?;
-    if central.store().forget_memory(&id)? {
+    if with_central(|c| c.forget_memory(&id))? {
         println!("Forgot {id} (central store).");
         return Ok(());
     }
@@ -3425,14 +3433,29 @@ fn cmd_memory_forget(id: String) -> Result<()> {
 /// `devctx memory-purge` — drop memories that were written under a key this
 /// store has no business holding, and the vectors that came with them.
 ///
-/// Goes straight at the database rather than through a running server: this is
-/// destructive and rare, and having to stop the server first is a feature.
+/// A running server owns the DuckDB file, so this goes through it the same
+/// way `memory-forget` and `memory-stats` do. Direct open is only the
+/// fallback when no server holds the lock.
 fn cmd_memory_purge(project: String, dry_run: bool) -> Result<()> {
     let cfg = load_project()?;
-    let store = open_store(&cfg, configured_dimension(&cfg)).context(
-        "opening the store (if a `devctx serve` is running, stop it first: `devctx serve --stop`)",
-    )?;
-    let n = store.count_memories_for_project(&project)?;
+    let (n, removed) = if let Some(r) = remote::ensure_cli(&cfg)? {
+        let raw = r.memory_purge(&project, dry_run)?;
+        let v: serde_json::Value = serde_json::from_str(&raw)
+            .with_context(|| format!("memory-purge: server returned non-JSON: {raw}"))?;
+        (
+            v["count"].as_u64().unwrap_or(0) as usize,
+            v["deleted"].as_u64().unwrap_or(0) as usize,
+        )
+    } else {
+        let store = open_store(&cfg, configured_dimension(&cfg))?;
+        let n = store.count_memories_for_project(&project)?;
+        let removed = if dry_run || n == 0 {
+            0
+        } else {
+            store.purge_memories_for_project(&project)?
+        };
+        (n, removed)
+    };
     if n == 0 {
         println!(
             "No memories stored under `{project}` in {}.",
@@ -3447,7 +3470,6 @@ fn cmd_memory_purge(project: String, dry_run: bool) -> Result<()> {
         );
         return Ok(());
     }
-    let removed = store.purge_memories_for_project(&project)?;
     println!(
         "Deleted {removed} memories under `{project}` from {}, with their vectors.",
         cfg.project.name

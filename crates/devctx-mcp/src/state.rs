@@ -1152,6 +1152,63 @@ pub fn parse_mode(mode: Option<&str>) -> SearchMode {
     }
 }
 
+/// Resolve `path` to a file that stays inside `root` after `..` and symlinks.
+///
+/// Absolute paths are accepted only when they canonicalize inside the
+/// repository (MCP uses them as a project hint). Anything that leaves the
+/// root — `..`, an absolute path outside, or a symlink that points out —
+/// is refused before the file is read, with one message that does not
+/// disclose whether the outside path exists.
+fn resolve_repo_file(root: &std::path::Path, path: &str) -> Result<std::path::PathBuf, String> {
+    use std::path::{Component, Path};
+
+    let outside =
+        || format!("{path} is outside this repository: pass a repo-relative path, without `..`");
+    let trimmed = path.trim();
+    if trimmed.is_empty() {
+        return Err("path is required: a repo-relative path inside this repository".into());
+    }
+    let requested = Path::new(trimmed);
+    if requested
+        .components()
+        .any(|c| matches!(c, Component::ParentDir))
+    {
+        return Err(outside());
+    }
+
+    let candidate = if requested.is_absolute() {
+        requested.to_path_buf()
+    } else {
+        root.join(requested)
+    };
+
+    let canonical_root = root
+        .canonicalize()
+        .map_err(|e| format!("resolving the repository root {}: {e}", root.display()))?;
+    let canonical_target = match candidate.canonicalize() {
+        Ok(p) => p,
+        Err(e) => {
+            // A missing in-repo file is a normal read error. An absolute
+            // path that is not under the root is refused the same way
+            // whether or not it exists.
+            if requested.is_absolute()
+                && !requested.starts_with(root)
+                && !requested.starts_with(&canonical_root)
+            {
+                return Err(outside());
+            }
+            if candidate.exists() {
+                return Err(outside());
+            }
+            return Err(format!("reading {}: {e}", candidate.display()));
+        }
+    };
+    if !canonical_target.starts_with(&canonical_root) {
+        return Err(outside());
+    }
+    Ok(canonical_target)
+}
+
 /// `read_file` tool: read a repo file, optionally a 1-based inclusive line range.
 pub fn do_read_file(
     state: &AppState,
@@ -1159,7 +1216,7 @@ pub fn do_read_file(
     start_line: Option<usize>,
     end_line: Option<usize>,
 ) -> Result<String, String> {
-    let full = state.root.join(path);
+    let full = resolve_repo_file(&state.root, path)?;
     let content =
         std::fs::read_to_string(&full).map_err(|e| format!("reading {}: {e}", full.display()))?;
     // A caller that named a range has already decided how much it wants; capping
@@ -4152,6 +4209,30 @@ pub fn do_backfill_links(
         "linked_from_text": r.from_text,
         "skipped_no_files": r.without_files,
         "skipped_not_in_this_repo": r.not_in_repo,
+    })
+    .to_string())
+}
+
+/// Purge every memory stored under one `project` key in this repository's
+/// store. Used by `devctx memory-purge` through the running server, so the
+/// CLI does not have to open the DuckDB file while `serve` holds the lock.
+pub fn do_memory_purge(state: &AppState, project: &str, dry_run: bool) -> Result<String, String> {
+    let store = state.open_store()?;
+    let n = store
+        .count_memories_for_project(project)
+        .map_err(|e| e.to_string())?;
+    let deleted = if dry_run || n == 0 {
+        0
+    } else {
+        store
+            .purge_memories_for_project(project)
+            .map_err(|e| e.to_string())?
+    };
+    Ok(json!({
+        "project": project,
+        "count": n,
+        "deleted": deleted,
+        "dry_run": dry_run,
     })
     .to_string())
 }
@@ -11916,5 +11997,66 @@ mod tests {
         let v = state.memory_json(&store);
         assert_eq!(v["hnsw"]["present"], true, "{v}");
         let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    fn read_file_state(tag: &str) -> (AppState, PathBuf) {
+        let (state, root) = lifecycle_state(tag);
+        std::fs::write(root.join("inside.rs"), "pub fn inside() {}\n").unwrap();
+        (state, root)
+    }
+
+    /// A normal in-repo relative path still reads.
+    #[test]
+    fn read_file_returns_an_in_repo_file() {
+        let (state, root) = read_file_state("rf_ok");
+        let text = do_read_file(&state, "inside.rs", None, None).unwrap();
+        assert!(text.contains("pub fn inside()"), "{text}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// `../` must not walk out of the repository, even when the target exists.
+    #[test]
+    fn read_file_rejects_parent_dir_traversal() {
+        let (state, root) = read_file_state("rf_dotdot");
+        let outside = root
+            .parent()
+            .unwrap()
+            .join(format!("devctx_rf_secret_{}.txt", std::process::id()));
+        std::fs::write(&outside, "LEAKED_TRAVERSAL_SECRET\n").unwrap();
+        let name = outside.file_name().unwrap().to_string_lossy();
+        let err = do_read_file(&state, &format!("../{name}"), None, None).unwrap_err();
+        assert!(err.contains("outside this repository"), "{err}");
+        assert!(!err.contains("LEAKED_TRAVERSAL_SECRET"), "{err}");
+        let _ = std::fs::remove_file(&outside);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// An absolute path outside the repository is refused and never read.
+    #[test]
+    fn read_file_rejects_an_absolute_path_outside_the_root() {
+        let (state, root) = read_file_state("rf_abs");
+        let err = do_read_file(&state, "/etc/passwd", None, None).unwrap_err();
+        assert!(err.contains("outside this repository"), "{err}");
+        assert!(!err.contains("root:"), "{err}");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// A symlink inside the repo that points outside must not be followed.
+    #[cfg(unix)]
+    #[test]
+    fn read_file_rejects_a_symlink_that_escapes_the_root() {
+        let (state, root) = read_file_state("rf_link");
+        let outside = root
+            .parent()
+            .unwrap()
+            .join(format!("devctx_rf_link_secret_{}.txt", std::process::id()));
+        std::fs::write(&outside, "LEAKED_SYMLINK_SECRET\n").unwrap();
+        let link = root.join("escape.txt");
+        std::os::unix::fs::symlink(&outside, &link).unwrap();
+        let err = do_read_file(&state, "escape.txt", None, None).unwrap_err();
+        assert!(err.contains("outside this repository"), "{err}");
+        assert!(!err.contains("LEAKED_SYMLINK_SECRET"), "{err}");
+        let _ = std::fs::remove_file(&outside);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

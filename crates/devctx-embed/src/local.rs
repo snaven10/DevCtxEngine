@@ -54,10 +54,16 @@ impl LocalProvider {
         let spec = registry::find_local(key)
             .ok_or_else(|| EmbedError::UnknownModel(key.to_string(), "local".into()))?;
 
-        let (model, on_cuda) = load_model(spec, settings.model_dir.as_deref(), settings.device)?;
+        let (model, on_cuda) = load_model(
+            spec,
+            settings.model_dir.as_deref(),
+            settings.device,
+            settings.offline,
+        )?;
         let model_dir = settings.model_dir.clone();
+        let offline = settings.offline;
         let model = CudaFallback::new("embeddings", model, on_cuda, move || {
-            load_model(spec, model_dir.as_deref(), Device::Cpu).map(|(m, _)| m)
+            load_model(spec, model_dir.as_deref(), Device::Cpu, offline).map(|(m, _)| m)
         });
 
         Ok(Self {
@@ -177,17 +183,85 @@ fn load_model(
     spec: &LocalModelSpec,
     model_dir: Option<&Path>,
     device: Device,
+    offline: bool,
 ) -> Result<(TextEmbedding, bool)> {
     match spec.builtin {
-        Some(builtin) => load_builtin(builtin, spec, device),
+        Some(builtin) => load_builtin(builtin, spec, device, offline),
         None => load_user_defined(spec, model_dir, device),
     }
+}
+
+/// HuggingFace repo and ONNX filename fastembed 4 actually downloads for each
+/// built-in key. These differ from the registry's `hf_repo` (the upstream
+/// sentence-transformers id): fastembed pulls the Qdrant/Xenova ONNX exports.
+fn builtin_fastembed_files(builtin: &str) -> Result<(&'static str, &'static str)> {
+    Ok(match builtin {
+        "AllMiniLML6V2" => ("Qdrant/all-MiniLM-L6-v2-onnx", "model.onnx"),
+        "AllMiniLML12V2" => ("Xenova/all-MiniLM-L12-v2", "onnx/model.onnx"),
+        "BGESmallENV15" => ("Xenova/bge-small-en-v1.5", "onnx/model.onnx"),
+        "BGEBaseENV15" => ("Xenova/bge-base-en-v1.5", "onnx/model.onnx"),
+        "ParaphraseMLMiniLML12V2" => (
+            "Xenova/paraphrase-multilingual-MiniLM-L12-v2",
+            "onnx/model.onnx",
+        ),
+        "ParaphraseMLMpnetBaseV2" => (
+            "Xenova/paraphrase-multilingual-mpnet-base-v2",
+            "onnx/model.onnx",
+        ),
+        other => return Err(EmbedError::Backend(format!("unmapped builtin '{other}'"))),
+    })
+}
+
+/// Cache directory fastembed will read: `HF_HOME` wins (same as
+/// `fastembed::pull_from_hf`), otherwise DevCtxEngine's shared model cache.
+fn fastembed_cache_dir() -> Option<PathBuf> {
+    if let Some(hf) = std::env::var_os("HF_HOME").filter(|v| !v.is_empty()) {
+        return Some(PathBuf::from(hf));
+    }
+    devctx_core::dirs::model_cache_dir()
+}
+
+fn cache_contains_file(dir: &Path, relative: &str) -> bool {
+    fn walk(dir: &Path, name: &std::ffi::OsStr) -> bool {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return false;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                if walk(&path, name) {
+                    return true;
+                }
+            } else if path.file_name() == Some(name) {
+                return true;
+            }
+        }
+        false
+    }
+    let name = Path::new(relative)
+        .file_name()
+        .unwrap_or_else(|| std::ffi::OsStr::new(relative));
+    walk(dir, name)
+}
+
+/// Whether the built-in model is already on disk in `cache`, so loading it
+/// cannot start a HuggingFace download.
+fn builtin_present_in_cache(cache: &Path, builtin: &str) -> Result<bool> {
+    let (repo, model_file) = builtin_fastembed_files(builtin)?;
+    let folder = format!("models--{}", repo.replace('/', "--"));
+    let repo_dir = cache.join(folder);
+    if !repo_dir.is_dir() {
+        return Ok(false);
+    }
+    Ok(cache_contains_file(&repo_dir, model_file)
+        && cache_contains_file(&repo_dir, "tokenizer.json"))
 }
 
 fn load_builtin(
     builtin: &str,
     spec: &LocalModelSpec,
     device: Device,
+    offline: bool,
 ) -> Result<(TextEmbedding, bool)> {
     let model = builtin_model(builtin)?;
     let mut opts = InitOptions::new(model).with_show_download_progress(false);
@@ -196,6 +270,25 @@ fn load_builtin(
     // megabytes of them, re-downloaded per checkout.
     if let Some(cache) = devctx_core::dirs::model_cache_dir() {
         opts = opts.with_cache_dir(cache);
+    }
+    if offline {
+        // fastembed 4 / hf-hub 0.4 have no offline flag: `ApiRepo::get`
+        // downloads whenever the file is missing. Refuse before `try_new` so
+        // an empty cache cannot reach the network.
+        let cache = fastembed_cache_dir().ok_or_else(|| {
+            EmbedError::MissingConfig(
+                "embeddings.offline is true, but no model cache directory could be resolved".into(),
+            )
+        })?;
+        if !builtin_present_in_cache(&cache, builtin)? {
+            return Err(EmbedError::MissingConfig(format!(
+                "embeddings.offline is true and model '{}' is not in the local cache ({}). \
+                 Download it once with the network available (`devctx index` or by loading \
+                 the model), then retry. No download was attempted.",
+                spec.key,
+                cache.display()
+            )));
+        }
     }
     if let Some(max) = spec.max_input_tokens {
         opts = opts.with_max_length(max);
@@ -371,5 +464,74 @@ mod tests {
         assert_eq!(out[0].len(), 384);
         let norm = out[0].iter().map(|x| x * x).sum::<f32>().sqrt();
         assert!((norm - 1.0).abs() < 1e-4, "norm was {norm}");
+    }
+
+    /// Serialises tests that mutate process-wide cache environment variables.
+    static ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    /// `offline: true` with an empty cache must fail immediately and must not
+    /// download MiniLM (or anything else) from the network.
+    #[test]
+    fn offline_load_fails_on_an_empty_cache_without_downloading() {
+        let _guard = ENV_LOCK.lock().unwrap();
+        let cache =
+            std::env::temp_dir().join(format!("devctx_embed_offline_empty_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&cache);
+        std::fs::create_dir_all(&cache).unwrap();
+
+        let prev_cache = std::env::var_os("DEVCTX_MODEL_CACHE");
+        let prev_hf_home = std::env::var_os("HF_HOME");
+        let prev_endpoint = std::env::var_os("HF_ENDPOINT");
+        std::env::set_var("DEVCTX_MODEL_CACHE", &cache);
+        std::env::remove_var("HF_HOME");
+        // If the loader still tried the network, this closed port would be hit.
+        std::env::set_var("HF_ENDPOINT", "http://127.0.0.1:1");
+
+        let settings = EmbedSettings {
+            provider: "local".into(),
+            model: "minilm-l6".into(),
+            offline: true,
+            ..Default::default()
+        };
+        let started = std::time::Instant::now();
+        let err = match LocalProvider::load(&settings) {
+            Ok(_) => panic!("empty cache must not load"),
+            Err(e) => e,
+        };
+        let elapsed = started.elapsed();
+        let msg = err.to_string();
+
+        match prev_cache {
+            Some(v) => std::env::set_var("DEVCTX_MODEL_CACHE", v),
+            None => std::env::remove_var("DEVCTX_MODEL_CACHE"),
+        }
+        match prev_hf_home {
+            Some(v) => std::env::set_var("HF_HOME", v),
+            None => std::env::remove_var("HF_HOME"),
+        }
+        match prev_endpoint {
+            Some(v) => std::env::set_var("HF_ENDPOINT", v),
+            None => std::env::remove_var("HF_ENDPOINT"),
+        }
+
+        assert!(
+            msg.contains("offline") && msg.contains("not in the local cache"),
+            "{msg}"
+        );
+        assert!(msg.contains("No download was attempted"), "{msg}");
+        assert!(
+            elapsed < std::time::Duration::from_secs(5),
+            "offline miss took {elapsed:?}; a download attempt would be slower"
+        );
+        let leftover: Vec<_> = std::fs::read_dir(&cache)
+            .unwrap()
+            .flatten()
+            .map(|e| e.file_name())
+            .collect();
+        assert!(
+            leftover.is_empty(),
+            "offline load wrote into the empty cache: {leftover:?}"
+        );
+        let _ = std::fs::remove_dir_all(&cache);
     }
 }
