@@ -18,13 +18,13 @@ use axum::{Json, Router};
 use devctx_core::config::ProjectConfig;
 use devctx_mcp::state::{
     do_backfill_links, do_build_context_with, do_detect_changes, do_graph, do_impact_with,
-    do_index_on, do_index_paths, do_index_progress, do_index_status, do_list_projects,
-    do_memories_by_file, do_memories_by_symbol, do_memory_context, do_memory_forget,
-    do_memory_move, do_memory_purge, do_memory_refs, do_memory_stats, do_plan_graph,
-    do_plan_status, do_read_file, do_read_symbol, do_recall_scoped, do_references_with,
-    do_remember, do_remember_shared, do_routes_for_handler, do_search, do_search_routes,
-    do_summarize, is_validation_error, parse_mode, validate_search_query, AppState, ContextOpts,
-    DetectQuery, MemoriesOpts, Page, PlanListOpts,
+    do_index_job, do_index_on, do_index_paths, do_index_progress, do_index_status,
+    do_list_projects, do_memories_by_file, do_memories_by_symbol, do_memory_context,
+    do_memory_forget, do_memory_move, do_memory_purge, do_memory_refs, do_memory_stats,
+    do_plan_graph, do_plan_status, do_read_file, do_read_symbol, do_recall_scoped,
+    do_references_with, do_remember, do_remember_shared, do_routes_for_handler, do_search,
+    do_search_routes, do_summarize, is_validation_error, parse_mode, validate_search_query,
+    AppState, ContextOpts, DetectQuery, MemoriesOpts, Page, PlanListOpts,
 };
 use serde::Deserialize;
 
@@ -50,6 +50,7 @@ fn router(api: Api) -> Router {
         .route("/search", post(search))
         .route("/index", post(index))
         .route("/index/progress", get(index_progress))
+        .route("/index/job", get(index_job))
         .route("/status", get(status))
         .route("/remember", post(remember))
         .route("/recall", post(recall))
@@ -130,6 +131,7 @@ pub async fn serve_with(
     let on_exit: ExitHook = Arc::new(on_exit);
     let marker = checkpoint_marker(&cfg);
     let state = Arc::new(AppState::build(cfg)?);
+    devctx_mcp::autosync::start(state.clone());
     let life = Arc::new(Lifecycle {
         marker: Some(marker),
         ..Default::default()
@@ -202,6 +204,7 @@ pub async fn serve_with(
             // An `/index` in flight stops at its next file, commits, folds its
             // WAL and answers — which is what lets graceful shutdown finish.
             closing.cancel_indexing();
+            devctx_mcp::autosync::stop(&closing);
             arm_exit_watchdog(closing, stopping, hook);
         })
         .await?;
@@ -842,6 +845,12 @@ struct IndexBody {
     /// whatever is checked out.
     #[serde(default)]
     branch: Option<String>,
+    /// Return immediately with a job id instead of waiting for the run.
+    #[serde(default, rename = "async")]
+    async_run: Option<bool>,
+    /// Alias of `async`: `wait: false` starts the job in the background.
+    #[serde(default)]
+    wait: Option<bool>,
 }
 
 #[derive(Deserialize)]
@@ -1115,6 +1124,7 @@ async fn search(State(api): State<Api>, Json(b): Json<SearchBody>) -> Response {
         Err(e) => return json_err(StatusCode::BAD_REQUEST, e),
     };
     match tokio::task::spawn_blocking(move || {
+        devctx_mcp::autosync::kick_if_stale(&api.state);
         do_search(
             &api.state,
             &b.query,
@@ -1141,6 +1151,18 @@ async fn search(State(api): State<Api>, Json(b): Json<SearchBody>) -> Response {
 }
 
 async fn index(State(api): State<Api>, Json(b): Json<IndexBody>) -> Response {
+    let async_run = b.async_run.unwrap_or(false) || b.wait == Some(false);
+    if async_run {
+        let spec = devctx_mcp::jobs::JobSpec {
+            full: b.full.unwrap_or(false),
+            branch: b.branch.clone(),
+            paths: b.paths.clone().unwrap_or_default(),
+        };
+        return match api.state.submit_index_async(spec) {
+            Ok(body) => json_accepted(body),
+            Err(e) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
+        };
+    }
     if let Some(paths) = b.paths.filter(|p| !p.is_empty()) {
         return run(api.state, move |s| do_index_paths(s, &paths)).await;
     }
@@ -1165,7 +1187,32 @@ async fn index_progress(State(api): State<Api>) -> Response {
 }
 
 async fn status(State(api): State<Api>) -> Response {
-    run(api.state, do_index_status).await
+    match tokio::task::spawn_blocking(move || {
+        devctx_mcp::autosync::kick_if_stale(&api.state);
+        do_index_status(&api.state)
+    })
+    .await
+    {
+        Ok(Ok(body)) => json_ok(body),
+        Ok(Err(e)) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
+        Err(e) => json_err(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("task failed: {e}"),
+        ),
+    }
+}
+
+#[derive(Deserialize)]
+struct IndexJobQuery {
+    #[serde(default)]
+    id: Option<String>,
+}
+
+async fn index_job(State(api): State<Api>, Query(q): Query<IndexJobQuery>) -> Response {
+    match do_index_job(&api.state, q.id.as_deref()) {
+        Ok(body) => json_ok(body),
+        Err(e) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
+    }
 }
 
 async fn remember(State(api): State<Api>, Json(b): Json<RememberBody>) -> Response {
@@ -1539,6 +1586,15 @@ where
 
 pub(crate) fn json_ok(body: String) -> Response {
     ([(header::CONTENT_TYPE, "application/json")], body).into_response()
+}
+
+fn json_accepted(body: String) -> Response {
+    (
+        StatusCode::ACCEPTED,
+        [(header::CONTENT_TYPE, "application/json")],
+        body,
+    )
+        .into_response()
 }
 
 pub(crate) fn json_err(code: StatusCode, msg: String) -> Response {

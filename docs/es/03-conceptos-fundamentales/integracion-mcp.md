@@ -231,8 +231,8 @@ para recuperar qué task está lista para arrancar.
 | `list_projects` | Cada repositorio rastreado: nombre, ruta, modelo, frescura del índice |
 | `use_project` | Vincular esta sesión a un proyecto |
 | `search_project` | Buscar en *otro* proyecto registrado por nombre |
-| `index_repo` | Indexar: git diff → parse → chunk → embed → store |
-| `index_status` | Último commit indexado y conteos para este repo y rama, si está al día (`up_to_date`), si el extractor es más viejo que este binario (`extractor_stale`) y el bloque de versión `mcp` |
+| `index_repo` | Indexar: git diff → parse → chunk → embed → store. Por defecto espera y devuelve un resumen. `wait: false` arranca un trabajo en segundo plano y devuelve su id; `job_id` consulta un trabajo. Las llamadas concurrentes se unen a un solo trabajo. Con `_meta.progressToken` se emiten notificaciones de progreso mientras se espera |
+| `index_status` | Último commit indexado y conteos para este repo y rama, si está al día (`up_to_date`), si el extractor es más viejo que este binario (`extractor_stale`), el `progress` / estado del trabajo, `auto_sync` y el bloque de versión `mcp` |
 
 `search_project` es para cuando la respuesta vive en un repositorio distinto del
 que estás trabajando — la pregunta de backend que te salta editando el frontend.

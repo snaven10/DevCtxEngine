@@ -6,6 +6,20 @@ is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 
 ## 0.10.0 — unreleased
 
+### Indexing jobs and MCP auto-sync
+
+- `index_repo` and `POST /index` can run asynchronously (`wait: false` /
+  `async: true`) and return a job id. `index_status`, `GET /status`,
+  `GET /index/progress` and `GET /index/job` expose structured progress
+  (phase, files, chunks, embeddings, timestamps, result or error).
+- Concurrent index requests on the same repository join one job.
+- A waiting `index_repo` emits MCP `notifications/progress` when the client
+  supplies `_meta.progressToken`.
+- Project servers watch the work tree (`indexing.auto_sync`, default on) and
+  incrementally index saves during MCP sessions. Opt out with
+  `indexing.auto_sync: false`, `DEVCTX_AUTO_SYNC=0`, or
+  `devctx serve --no-auto-sync`.
+
 Not tagged yet: the release waits for the field verification and for the
 maintainer's go-ahead. This is PLAN-009, a static symbol graph and context built
 on it (`plans/PLAN-009-grafo-estatico-y-contexto/`).

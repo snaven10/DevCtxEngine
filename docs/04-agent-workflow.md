@@ -246,6 +246,9 @@ daemon keeps serving the root it resolved at start: after changing this, run
 
 `index_status` reports the last-indexed commit and whether the index is current.
 If it is behind, `index_repo` catches it up incrementally — only what changed.
+On a large repository pass `wait: false` and poll `index_status` rather than
+waiting on one MCP call. While the project server is running, auto-sync also
+picks up uncommitted edits without a manual `index_repo`.
 
 `extractor_stale: true` is different: the index was built by an older version
 (after an upgrade to 0.10, every index is in that state once). An incremental

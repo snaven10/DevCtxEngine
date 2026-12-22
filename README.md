@@ -182,13 +182,15 @@ Over MCP this is `list_projects`, `search_project`, and `scope` on
 devctx hooks install               # re-index after each commit
 devctx watch                       # re-index files as they are saved
 devctx reindex --all               # every registered project
+# MCP sessions keep the index fresh on their own (`indexing.auto_sync`)
 ```
 
 Incremental `devctx index` applies the **commit diff** since the last indexed
 commit, plus untracked files git is not ignoring. Uncommitted edits to files
-git already tracks are picked up by `devctx watch` (as they are saved) or by
-`devctx index --full`, both of which read the work tree. A full re-index does
-not throw uncommitted work away. See [Keeping the index fresh](docs/13-keeping-the-index-fresh.md).
+git already tracks are picked up by auto-sync while a project server is
+running, by `devctx watch` (as they are saved), or by `devctx index --full`,
+all of which read the work tree. A full re-index does not throw uncommitted
+work away. See [Keeping the index fresh](docs/13-keeping-the-index-fresh.md).
 
 **Upgrading to 0.10** adds a symbol graph (`traverse`, `repo_map`, `skeleton`,
 and a sharper `impact_analysis`) that a 0.9 index does not have: run `devctx

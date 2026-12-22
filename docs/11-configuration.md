@@ -38,6 +38,8 @@ indexing:
   default_excludes: true       # vendored / generated / build-output paths; see below
   include_build: false         # true => index the repository-root /build/ again
   branches: []                 # tracked branches; empty => whatever is checked out
+  auto_sync: true              # watch the work tree while the project server runs
+  auto_sync_debounce_ms: 750   # wait after the last save before indexing those paths
 
 search:
   penalty:                     # how far each kind of file is demoted; 1.0 = not at all
@@ -160,7 +162,9 @@ registry's copy.
 | `DEVCTX_SHUTDOWN_GRACE_SECS` | Grace a stopping server gives itself before the watchdog ends it. Default and maximum `3` — it can only be lowered, so `serve --stop` never SIGKILLs mid-checkpoint. |
 | `DEVCTX_VANISH_POLL_MS` | How often a server checks that its project directory still exists. Default `10000`. |
 | `DEVCTX_MAX_OUTPUT_TOKENS` | Output budget of the tools that answer lists or text: a whole-file `read_file` with no line range, `search`, `search_project`, `recall`, `memory_context`, `plan_status`, `search_routes`, `memories_by_*`, `get_references`, `impact_analysis` (half per direction), `traverse` and `skeleton`, and the largest `budget` `repo_map` takes; what does not fit is counted in `omitted`. Default `8000`; `0` disables. Read by the process that answers: set it on the server (`devctx serve`), not only on the MCP client. |
-| `DEVCTX_DAEMON_TIMEOUT_SECS` | How long an MCP session waits for a routed call to the shared daemon before giving up. Default `120`. `index_repo` stays on a fixed 1800s regardless of this, since indexing a large repository can legitimately run for many minutes. |
+| `DEVCTX_DAEMON_TIMEOUT_SECS` | How long an MCP session waits for a routed call to the shared daemon before giving up. Default `120`. `index_repo` stays on a fixed 1800s regardless of this, since indexing a large repository can legitimately run for many minutes. Prefer `index_repo` with `wait: false` on a large repository. |
+| `DEVCTX_AUTO_SYNC` | Override `indexing.auto_sync`. `0`/`false`/`off` disables the project server's work-tree watcher; `1`/`true`/`on` enables it. |
+| `DEVCTX_AUTO_SYNC_DEBOUNCE_MS` | Override `indexing.auto_sync_debounce_ms`. Minimum 50. |
 | `DEVCTX_NO_UPDATE_CHECK` | Opt out of the background release check. |
 | `DEVCTX_LANG` | Language of the grouped `--help` summary (`en` / `es`). |
 | `OPENAI_API_KEY` / `VOYAGE_API_KEY` | Credentials for the API embedding providers. |
@@ -228,6 +232,7 @@ failures quote the tail of that file.
 ```bash
 devctx serve                 # foreground, this project
 devctx serve --idle 600      # exit after 600 s with no request (0 = never)
+devctx serve --no-auto-sync  # do not watch the work tree while the server runs
 devctx serve --stop          # SIGTERM, waits for the real exit; see below
 devctx serve --central       # the central store instead; see docs/12
 DEVCTX_NO_AUTOSERVE=1 devctx search "…"    # open the store directly instead

@@ -39,6 +39,8 @@ indexing:
   default_excludes: true       # rutas vendorizadas / generadas / de build; ver abajo
   include_build: false         # true => vuelve a indexar el /build/ de la raíz del repo
   branches: []                 # ramas rastreadas; vacío => la que esté en checkout
+  auto_sync: true              # vigilar el árbol de trabajo mientras corre el servidor
+  auto_sync_debounce_ms: 750   # espera tras el último guardado antes de indexar esas rutas
 
 search:
   penalty:                     # cuánto se degrada cada tipo de archivo; 1.0 = nada
@@ -164,7 +166,9 @@ la copia del registro.
 | `DEVCTX_SHUTDOWN_GRACE_SECS` | Gracia que se da un servidor que se detiene antes de que el watchdog lo termine. Default y máximo `3` — solo se puede bajar, para que `serve --stop` nunca mande SIGKILL en mitad de un checkpoint. |
 | `DEVCTX_VANISH_POLL_MS` | Cada cuánto verifica un servidor que su directorio de proyecto siga existiendo. Default `10000`. |
 | `DEVCTX_MAX_OUTPUT_TOKENS` | Presupuesto de salida de las herramientas que responden listas o texto: un `read_file` completo sin rango de líneas, `search`, `search_project`, `recall`, `memory_context`, `plan_status`, `search_routes`, `memories_by_*`, `get_references`, `impact_analysis` (la mitad por dirección), `traverse` y `skeleton`, y el mayor `budget` que acepta `repo_map`; lo que no entra se cuenta en `omitted`. Default `8000`; `0` lo desactiva. Lo lee el proceso que responde: ponelo en el servidor (`devctx serve`), no solo en el cliente MCP. |
-| `DEVCTX_DAEMON_TIMEOUT_SECS` | Cuánto espera una sesión MCP una llamada ruteada al servidor compartido antes de rendirse. Default `120`. `index_repo` queda en 1800 s fijos, porque indexar un repositorio grande puede tardar muchos minutos. |
+| `DEVCTX_DAEMON_TIMEOUT_SECS` | Cuánto espera una sesión MCP una llamada ruteada al servidor compartido antes de rendirse. Default `120`. `index_repo` queda en 1800 s fijos, porque indexar un repositorio grande puede tardar muchos minutos. En un repositorio grande conviene `index_repo` con `wait: false`. |
+| `DEVCTX_AUTO_SYNC` | Anula `indexing.auto_sync`. `0`/`false`/`off` apaga el vigilante del árbol de trabajo del servidor; `1`/`true`/`on` lo enciende. |
+| `DEVCTX_AUTO_SYNC_DEBOUNCE_MS` | Anula `indexing.auto_sync_debounce_ms`. Mínimo 50. |
 | `DEVCTX_NO_UPDATE_CHECK` | Optar por no hacer la verificación de releases en segundo plano. |
 | `DEVCTX_LANG` | Idioma del resumen agrupado de `--help` (`en` / `es`). |
 | `OPENAI_API_KEY` / `VOYAGE_API_KEY` | Credenciales de los providers de embeddings por API. |
@@ -233,6 +237,7 @@ final de ese archivo.
 ```bash
 devctx serve                 # primer plano, este proyecto
 devctx serve --idle 600      # sale tras 600 s sin requests (0 = nunca)
+devctx serve --no-auto-sync  # no vigilar el árbol de trabajo mientras corre
 devctx serve --stop          # SIGTERM, espera la salida real; ver abajo
 devctx serve --central       # el store central en su lugar; ver docs/12
 DEVCTX_NO_AUTOSERVE=1 devctx search "…"    # abrir el store directamente

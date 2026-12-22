@@ -6,7 +6,9 @@
 //! memory, and project/index management. Built on the official `rmcp` SDK.
 //! See `docs/architecture-spec.md` §8 for the process model.
 
+pub mod autosync;
 pub mod backend;
+pub mod jobs;
 pub mod lifecycle;
 pub mod repo_map;
 pub mod skeleton;
@@ -92,6 +94,16 @@ struct IndexReq {
     /// Force a full reindex instead of incremental (default false).
     #[serde(default)]
     full: Option<bool>,
+    /// Wait until the run finishes and return its summary (default true).
+    /// `false` starts or joins a job and returns immediately with its id and
+    /// state, so a large repository cannot time the MCP call out. Poll
+    /// `index_status` (or pass `_meta.progressToken` and keep `wait: true`)
+    /// for progress.
+    #[serde(default)]
+    wait: Option<bool>,
+    /// Look up a previously started job instead of starting a new one.
+    #[serde(default)]
+    job_id: Option<String>,
 }
 
 /// Parameters for the `remember` tool.
@@ -1070,10 +1082,86 @@ impl DevctxServer {
 
     /// Index (or reindex) the repository.
     #[tool(description = "Index the repository: git diff -> parse -> chunk -> \
-        embed -> store. Returns a summary.")]
-    async fn index_repo(&self, Parameters(req): Parameters<IndexReq>) -> Result<String, ErrorData> {
+        embed -> store. By default waits and returns a summary. Pass wait:false \
+        to start the run in the background and poll index_status. Concurrent \
+        calls on the same repository join one job. If the client supplies \
+        _meta.progressToken, progress notifications are emitted while waiting.")]
+    async fn index_repo(
+        &self,
+        Parameters(req): Parameters<IndexReq>,
+        context: RequestContext<RoleServer>,
+    ) -> Result<String, ErrorData> {
         let backend = self.bound()?;
-        run_blocking(move || backend.index(req.full.unwrap_or(false))).await
+        if let Some(id) = req.job_id.clone().filter(|s| !s.is_empty()) {
+            return run_blocking(move || backend.index_job(Some(&id))).await;
+        }
+        let full = req.full.unwrap_or(false);
+        let wait = req.wait.unwrap_or(true);
+        let token = context.meta.get_progress_token();
+        if !wait {
+            return run_blocking(move || backend.index_async(full)).await;
+        }
+        if token.is_none() {
+            return run_blocking(move || backend.index(full)).await;
+        }
+        let token = token.unwrap();
+        let started = {
+            let backend = backend.clone();
+            run_blocking(move || backend.index_async(full)).await?
+        };
+        let job_id = serde_json::from_str::<serde_json::Value>(&started)
+            .ok()
+            .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string));
+        let peer = context.peer.clone();
+        loop {
+            let backend_p = backend.clone();
+            let progress = run_blocking(move || backend_p.index_progress()).await?;
+            if let Ok(p) = serde_json::from_str::<serde_json::Value>(&progress) {
+                let done = p.get("done").and_then(|v| v.as_u64()).unwrap_or(0) as f64;
+                let total = p.get("total").and_then(|v| v.as_u64()).unwrap_or(0) as f64;
+                let phase = p.get("phase").and_then(|v| v.as_str()).unwrap_or("");
+                let file = p.get("file").and_then(|v| v.as_str()).unwrap_or("");
+                let message = if file.is_empty() {
+                    phase.to_string()
+                } else {
+                    format!("{phase} {file}")
+                };
+                let mut param = rmcp::model::ProgressNotificationParam::new(token.clone(), done)
+                    .with_message(message);
+                if total > 0.0 {
+                    param = param.with_total(total);
+                }
+                let _ = peer.notify_progress(param).await;
+                let running = p.get("running").and_then(|v| v.as_bool()).unwrap_or(false);
+                let job_state = p
+                    .get("job")
+                    .and_then(|j| j.get("state"))
+                    .and_then(|s| s.as_str())
+                    .unwrap_or("");
+                if !running && matches!(job_state, "completed" | "failed" | "cancelled" | "") {
+                    if let Some(id) = job_id.clone() {
+                        let backend_j = backend.clone();
+                        let job = run_blocking(move || backend_j.index_job(Some(&id))).await?;
+                        if let Ok(j) = serde_json::from_str::<serde_json::Value>(&job) {
+                            if j.get("state").and_then(|s| s.as_str()) == Some("failed") {
+                                let err = j
+                                    .get("error")
+                                    .and_then(|e| e.as_str())
+                                    .unwrap_or("indexing failed");
+                                return Err(ErrorData::internal_error(err.to_string(), None));
+                            }
+                            if let Some(result) = j.get("result") {
+                                return Ok(result.to_string());
+                            }
+                        }
+                        return Ok(job);
+                    }
+                    break;
+                }
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        }
+        run_blocking(move || backend.index(full)).await
     }
 
     /// Report index freshness for the current repo/branch.

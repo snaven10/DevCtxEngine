@@ -446,6 +446,9 @@ enum Command {
         /// Own the central store (registry + global memories) instead of a project.
         #[arg(long)]
         central: bool,
+        /// Do not watch the work tree or auto-index edits while the server runs.
+        #[arg(long)]
+        no_auto_sync: bool,
     },
     /// Watch the work tree and re-index files as they are saved.
     Watch {
@@ -847,7 +850,11 @@ fn main() -> Result<()> {
             idle,
             stop,
             central,
+            no_auto_sync,
         } => {
+            if no_auto_sync {
+                std::env::set_var("DEVCTX_AUTO_SYNC", "0");
+            }
             if central {
                 cmd_serve_central(addr, token, idle, stop)
             } else {

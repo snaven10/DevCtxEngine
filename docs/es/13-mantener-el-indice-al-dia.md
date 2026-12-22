@@ -2,7 +2,7 @@
 
 > 🌐 [English version](../13-keeping-the-index-fresh.md)
 
-Cuatro maneras de no tener que ejecutar `devctx index` a mano, en el orden en que
+Cinco maneras de no tener que ejecutar `devctx index` a mano, en el orden en que
 la mayoría las quiere.
 
 ---
@@ -102,7 +102,29 @@ El uninstall trata cada hook por separado: un `post-commit` que además corre tu
 linter conserva el linter, mientras que un `post-merge` que era solo nuestro se
 elimina.
 
-## 2. `devctx watch`
+## 2. Auto-sync en sesiones MCP
+
+Mientras corre el servidor del proyecto, auto-sync vigila el árbol de trabajo y
+reindexa los archivos guardados tras un debounce corto — la misma ventana que
+cubre `devctx watch`, sin un proceso aparte. Las sesiones MCP hablan con ese
+servidor, así que un agente puede editar un archivo y volver a buscar sin
+llamar a `index_repo`.
+
+```yaml
+indexing:
+  auto_sync: true
+  auto_sync_debounce_ms: 750
+```
+
+`DEVCTX_AUTO_SYNC=0` o `devctx serve --no-auto-sync` lo apagan. Los guardados
+concurrentes se unen al mismo trabajo de indexado que un `index_repo` manual,
+así que nunca toman un segundo lock de DuckDB.
+
+Un primer indexado grande debe usar `index_repo` con `wait: false` y consultar
+`index_status` (`progress` / estado del trabajo). Pasar `_meta.progressToken` en
+un `index_repo` que espera emite `notifications/progress`.
+
+## 3. `devctx watch`
 
 Cubre la única ventana que el hook no puede — el trabajo escrito pero sin
 commitear.
@@ -127,7 +149,7 @@ guardar (`~`, `.swp`, `.#foo`, `foo.rs___jb_tmp___`).
 - En Linux cada directorio vigilado cuesta un watch de inotify. Un repositorio
   grande puede agotar el límite por usuario; el error dice cómo subirlo.
 
-## 3. `devctx reindex`
+## 4. `devctx reindex`
 
 Trabaja sobre el registro en vez de sobre un solo repositorio:
 
@@ -142,7 +164,7 @@ Cada proyecto se indexa a través de su propio servidor, así que esto nunca tom
 un segundo bloqueo sobre una base que otro proceso ya posee. Que uno falle no
 detiene al resto; los fallos se recogen y se informan al final.
 
-## 4. El planificador central
+## 5. El planificador central
 
 Para repositorios en los que no estás sentado ahora mismo. Ver
 [El store central §7](12-store-central.md#7-reindexado-en-segundo-plano). Apagado
