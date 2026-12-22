@@ -479,10 +479,13 @@ contenedores. Sirve para orientarse al empezar una tarea; para leer código est�
 
 | Parámetro | Qué es |
 |---|---|
-| `budget` | Tokens que puede ocupar el mapa (default 1024; se usan al menos 256 y como mucho `DEVCTX_MAX_OUTPUT_TOKENS`; 0 se rechaza) |
+| `max_tokens` / `budget` | Tokens que puede ocupar el mapa (default 1024; se usan al menos 256 y como mucho `DEVCTX_MAX_OUTPUT_TOKENS`; 0 se rechaza). `max_tokens` gana si se pasan los dos |
 | `focus_files` | Archivos que tenés abiertos o estás editando (ruta relativa al repo o su final): lo que usan rankea primero; ellos no se listan |
 | `focus_symbols` | Símbolos de la tarea: pelados, `Tipo.miembro` o `archivo::nombre` |
 | `query` | La tarea en palabras: sus identificadores (`camelCase`, `snake_case`, `Tipo.miembro`) cuentan como símbolos de foco, y también una consulta de una sola palabra |
+| `paths` | Dejar solo archivos bajo esos prefijos |
+| `language` | Dejar solo archivos de ese lenguaje (`rust`, `python`, `java`, …) |
+| `format` | `text` / `compact` (default) o `json` (archivos, símbolos, metadatos de presupuesto) |
 
 Cómo rankea (DD-12, DD-14): sin foco, por el rank global que escribe el link pass
 (`symbols.rank`). Con foco, la misma matriz se rankea de nuevo, personalizada:
@@ -537,11 +540,12 @@ más a un tokenizador real.
 No hay camino 0.9: sobre un índice anterior a 0.10 `repo_map` es un error que
 pide `devctx index --full`; sobre un índice vigente sin ningún símbolo lo dice y
 manda a `search` o `read_file`. Por HTTP: `GET
-/repo-map?budget=…&focus_files=a,b&focus_symbols=…&query=…` (listas separadas
-por coma; un parámetro inválido, como un presupuesto de 0, es un 400, cualquier
-otro error de la tool un 500 con `error`); un servidor más viejo que la tool responde 404, y el cliente lo
-traduce a "reinicialo: `devctx serve --stop`". Desde la terminal: `devctx map
---focus src/api/client.ts --symbol OrderService.place --query "…" --budget 1500`.
+/repo-map?max_tokens=…&focus_files=a,b&focus_symbols=…&query=…&paths=…&language=…&format=json`
+(listas separadas por coma; `budget` sigue siendo alias de `max_tokens`; un
+parámetro inválido, como un presupuesto de 0, es un 400, cualquier otro error de
+la tool un 500 con `error`); un servidor más viejo que la tool responde 404, y el cliente lo
+traduce a "reinicialo: `devctx serve --stop`". Desde la terminal: `devctx repo-map`
+(alias `devctx map`) `--focus src/api/client.ts --symbol OrderService.place --query "…" --max-tokens 1500`.
 
 ### `skeleton(archivo)` — la estructura de un archivo
 

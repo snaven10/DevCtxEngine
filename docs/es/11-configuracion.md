@@ -60,6 +60,9 @@ summarization:
   require_local: true          # bloquea providers no locales
   target_tokens: 200
   model: gpt-4o-mini           # para providers de API
+
+mcp:
+  output: json                 # json (default) | compact — respuestas de tools MCP
 ```
 
 **Dónde acaba la base de datos.** Manda `storage.db_path`; luego
@@ -168,6 +171,7 @@ la copia del registro.
 | `DEVCTX_MAX_OUTPUT_TOKENS` | Presupuesto de salida de las herramientas que responden listas o texto: un `read_file` completo sin rango de líneas, `search`, `search_project`, `recall`, `memory_context`, `plan_status`, `search_routes`, `memories_by_*`, `get_references`, `impact_analysis` (la mitad por dirección), `traverse` y `skeleton`, y el mayor `budget` que acepta `repo_map`; lo que no entra se cuenta en `omitted`. Default `8000`; `0` lo desactiva. Lo lee el proceso que responde: ponelo en el servidor (`devctx serve`), no solo en el cliente MCP. |
 | `DEVCTX_DAEMON_TIMEOUT_SECS` | Cuánto espera una sesión MCP una llamada ruteada al servidor compartido antes de rendirse. Default `120`. `index_repo` queda en 1800 s fijos, porque indexar un repositorio grande puede tardar muchos minutos. En un repositorio grande conviene `index_repo` con `wait: false`. |
 | `DEVCTX_AUTO_SYNC` | Anula `indexing.auto_sync`. `0`/`false`/`off` apaga el vigilante del árbol de trabajo del servidor; `1`/`true`/`on` lo enciende. |
+| `DEVCTX_MCP_FORMAT` | Salida por defecto de las tools MCP: `json` (default) o `compact`. El `format` de una llamada lo anula; `devctx mcp --format` y `mcp.output` lo fijan para la sesión. |
 | `DEVCTX_AUTO_SYNC_DEBOUNCE_MS` | Anula `indexing.auto_sync_debounce_ms`. Mínimo 50. |
 | `DEVCTX_NO_UPDATE_CHECK` | Optar por no hacer la verificación de releases en segundo plano. |
 | `DEVCTX_LANG` | Idioma del resumen agrupado de `--help` (`en` / `es`). |

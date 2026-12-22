@@ -247,7 +247,10 @@ puntuación y compra estructura que nadie parsea.
 
 **Costo.** Inconsistente con la mayoría de las otras herramientas, que devuelven
 JSON. `repo_map` y `skeleton` (0.10) devuelven texto por la misma razón, y
-también `summarize`.
+también `summarize`. Las tools JSON pueden responder igual a pedido:
+`format: "compact"` (o un default de sesión) emite markdown que conserva rutas,
+líneas, símbolos y scores. JSON sigue siendo el default para que los llamadores
+existentes sigan parseando objetos.
 
 ## ADR-18: Una raíz de workspace se vincula a su grupo, no a nada
 

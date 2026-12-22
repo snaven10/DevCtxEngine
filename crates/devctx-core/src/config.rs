@@ -566,6 +566,31 @@ pub struct ProjectConfig {
     /// `summarization:` section.
     #[serde(default)]
     pub summarization: Summarization,
+    /// `mcp:` section.
+    #[serde(default)]
+    pub mcp: McpCfg,
+}
+
+/// `mcp:` section: how the MCP server talks to the agent.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct McpCfg {
+    /// Default tool output: `json` (default, historical) or `compact`
+    /// (markdown/text). `DEVCTX_MCP_FORMAT` overrides it; a call's `format`
+    /// overrides both.
+    #[serde(default)]
+    pub output: String,
+}
+
+impl McpCfg {
+    /// `json` or `compact` after trimming; empty means `json`.
+    pub fn output_format(&self) -> &str {
+        let v = self.output.trim();
+        if v.is_empty() {
+            "json"
+        } else {
+            v
+        }
+    }
 }
 
 impl ProjectConfig {
@@ -767,6 +792,14 @@ mod tests {
         .unwrap();
         assert!(!cfg.indexing.auto_sync);
         assert_eq!(cfg.indexing.auto_sync_debounce_ms, 200);
+    }
+
+    #[test]
+    fn mcp_output_defaults_to_json_and_round_trips() {
+        let defaults = ProjectConfig::default();
+        assert_eq!(defaults.mcp.output_format(), "json");
+        let cfg = ProjectConfig::from_yaml("mcp:\n  output: compact\n").unwrap();
+        assert_eq!(cfg.mcp.output_format(), "compact");
     }
 
     /// A new project should start on the fast path. HNSW measured 84 ms → 49 ms

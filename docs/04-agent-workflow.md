@@ -32,7 +32,7 @@ weird branch exists because of a production incident.
 | What calls this? | `get_references` |
 | What breaks if I change it? | `impact_analysis` |
 | What does this class contain, what implements this, who uses this type? | `traverse` |
-| Where do I start in this repository? | `repo_map` (with a focus) |
+| Where do I start in this repository? | `repo_map` (with a focus; `max_tokens` caps the map) |
 | Where in this file is the thing I want? | `skeleton` |
 | Why is it written this way? | `memories_by_symbol` / `memories_by_file` |
 | What do we know about X? | `recall` |

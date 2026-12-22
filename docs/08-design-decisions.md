@@ -231,6 +231,9 @@ nobody parses.
 
 **Cost.** Inconsistent with most other tools, which return JSON. `repo_map` and
 `skeleton` (0.10) return text for the same reason, and so does `summarize`.
+JSON tools can answer the same way on request: `format: "compact"` (or a session
+default) emits markdown that keeps paths, lines, symbols and scores. JSON
+remains the default so existing callers keep parsing objects.
 
 ## ADR-18: A workspace root binds to its group, not to nothing
 

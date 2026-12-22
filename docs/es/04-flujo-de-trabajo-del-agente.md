@@ -32,7 +32,7 @@ rara existe por un incidente en producción.
 | ¿Qué llama a esto? | `get_references` |
 | ¿Qué se rompe si lo cambio? | `impact_analysis` |
 | ¿Qué contiene esta clase, qué la implementa, quién usa este tipo? | `traverse` |
-| ¿Por dónde empiezo en este repositorio? | `repo_map` (con un foco) |
+| ¿Por dónde empiezo en este repositorio? | `repo_map` (con un foco; `max_tokens` acota el mapa) |
 | ¿Dónde está, en este archivo, lo que busco? | `skeleton` |
 | ¿Por qué está escrito así? | `memories_by_symbol` / `memories_by_file` |
 | ¿Qué sabemos de X? | `recall` |

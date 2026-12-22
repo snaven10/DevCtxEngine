@@ -67,8 +67,12 @@ const FOCUS_ITEM_CHARS: usize = 60;
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RepoMapQuery {
     /// Tokens the map may take (default [`DEFAULT_REPO_MAP_BUDGET`]).
+    /// Alias of [`Self::max_tokens`]; `max_tokens` wins when both are set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub budget: Option<usize>,
+    /// Tokens the map may take. Same meaning as [`Self::budget`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_tokens: Option<usize>,
     /// Files the agent has open or is editing: what they use ranks first;
     /// they themselves are not listed.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -80,6 +84,17 @@ pub struct RepoMapQuery {
     /// `Type.member`) count as focus symbols, and so does a one-word query.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub query: Option<String>,
+    /// Keep only files whose path equals or is under one of these prefixes
+    /// (or ends with `/` + the prefix).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub paths: Vec<String>,
+    /// Keep only files of this language (`rust`, `python`, `java`, …).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
+    /// `"text"` (default, the map) or `"json"` (structured files, symbols
+    /// and budget metadata). `"compact"` is the same as `"text"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub format: Option<String>,
     /// A line the map carries, counted in its budget (the MCP's `[devctx]
     /// map of <project>` when another project answered: review of TASK-011,
     /// m6).
@@ -88,14 +103,46 @@ pub struct RepoMapQuery {
 }
 
 impl RepoMapQuery {
+    /// Tokens asked for: `max_tokens`, else `budget`.
+    pub fn token_budget(&self) -> Option<usize> {
+        self.max_tokens.or(self.budget)
+    }
+
+    /// Whether the answer is structured JSON rather than the text map.
+    pub fn wants_json(&self) -> bool {
+        matches!(
+            self.format
+                .as_deref()
+                .map(str::trim)
+                .map(str::to_ascii_lowercase)
+                .as_deref(),
+            Some("json")
+        )
+    }
+
     /// The caller's error, checked before anything is opened: a budget of
     /// 0 tokens means nothing (any other is clamped, and the map says so).
     pub fn validate(&self) -> Result<(), String> {
-        if self.budget == Some(0) {
+        if self.token_budget() == Some(0) {
             return Err(format!(
-                "budget is the tokens the map may take: a positive number (default \
+                "max_tokens (budget) is the tokens the map may take: a positive number (default \
                  {DEFAULT_REPO_MAP_BUDGET}, at least {MIN_REPO_MAP_BUDGET} is used)"
             ));
+        }
+        if let Some(fmt) = self
+            .format
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            match fmt.to_ascii_lowercase().as_str() {
+                "json" | "text" | "compact" | "markdown" | "md" => {}
+                other => {
+                    return Err(format!(
+                        "format must be \"text\", \"compact\" or \"json\", not {other:?}"
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -106,6 +153,9 @@ impl RepoMapQuery {
         if let Some(b) = self.budget {
             out.push(("budget", b.to_string()));
         }
+        if let Some(b) = self.max_tokens {
+            out.push(("max_tokens", b.to_string()));
+        }
         if !self.focus_files.is_empty() {
             out.push(("focus_files", self.focus_files.join(",")));
         }
@@ -114,6 +164,15 @@ impl RepoMapQuery {
         }
         if let Some(q) = self.query.as_deref().filter(|q| !q.trim().is_empty()) {
             out.push(("query", q.to_string()));
+        }
+        if !self.paths.is_empty() {
+            out.push(("paths", self.paths.join(",")));
+        }
+        if let Some(l) = self.language.as_deref().filter(|l| !l.trim().is_empty()) {
+            out.push(("language", l.to_string()));
+        }
+        if let Some(f) = self.format.as_deref().filter(|f| !f.trim().is_empty()) {
+            out.push(("format", f.to_string()));
         }
         if let Some(l) = self.label.as_deref().filter(|l| !l.trim().is_empty()) {
             out.push(("label", l.to_string()));
@@ -129,6 +188,32 @@ impl RepoMapQuery {
         query: Option<String>,
         label: Option<String>,
     ) -> Self {
+        Self::from_params_ex(
+            budget,
+            None,
+            focus_files,
+            focus_symbols,
+            query,
+            None,
+            None,
+            None,
+            label,
+        )
+    }
+
+    /// [`from_params`] plus `max_tokens`, path/language filters and format.
+    #[allow(clippy::too_many_arguments)]
+    pub fn from_params_ex(
+        budget: Option<usize>,
+        max_tokens: Option<usize>,
+        focus_files: Option<&str>,
+        focus_symbols: Option<&str>,
+        query: Option<String>,
+        paths: Option<&str>,
+        language: Option<String>,
+        format: Option<String>,
+        label: Option<String>,
+    ) -> Self {
         let list = |s: Option<&str>| -> Vec<String> {
             s.map(|s| {
                 s.split(',')
@@ -141,9 +226,13 @@ impl RepoMapQuery {
         };
         Self {
             budget,
+            max_tokens,
             focus_files: list(focus_files),
             focus_symbols: list(focus_symbols),
             query: query.filter(|q| !q.trim().is_empty()),
+            paths: list(paths),
+            language: language.filter(|l| !l.trim().is_empty()),
+            format: format.filter(|f| !f.trim().is_empty()),
             label: label.filter(|l| !l.trim().is_empty()),
         }
     }
@@ -597,14 +686,132 @@ impl Plan<'_> {
 /// The map `q` asks for over `g`, within its budget — clamped to
 /// [`MIN_REPO_MAP_BUDGET`]..=`max_budget` — closed by `[devctx]` lines (what
 /// the focus matched, how many symbols did not fit) and then `tail` (the
-/// caller's notes: a branch fallback).
+/// caller's notes: a branch fallback). JSON when `q.format` is `"json"`.
 pub fn render(g: &MapGraph, q: &RepoMapQuery, max_budget: usize, tail: &[String]) -> String {
-    select(&plan(g, q, max_budget, tail))
+    let plan = plan(g, q, max_budget, tail);
+    let text = select(&plan);
+    if q.wants_json() {
+        structured_json(&plan, &text)
+    } else {
+        text
+    }
+}
+
+/// Structured map: files, signatures, and budget/truncation metadata, plus
+/// the same text the default answer is.
+fn structured_json(plan: &Plan, text: &str) -> String {
+    let g = plan.g;
+    let k = shown_count(text, plan.order.len());
+    let chosen = &plan.order[..k.min(plan.order.len())];
+    let mut by_file: HashMap<u32, Vec<usize>> = HashMap::new();
+    for &i in chosen {
+        by_file.entry(g.nodes[i].file).or_default().push(i);
+    }
+    let mut files: Vec<ValueFile> = by_file
+        .into_iter()
+        .map(|(f, mut list)| {
+            list.sort_by_key(|&i| (g.nodes[i].line, g.nodes[i].id));
+            let score: f64 = list.iter().map(|&i| plan.score[i]).sum();
+            ValueFile {
+                path: g.files[f as usize].to_string(),
+                language: file_language(&g.files[f as usize]),
+                score,
+                truncated: plan.per_file.get(&f).copied().unwrap_or(0) > list.len(),
+                symbols: list
+                    .into_iter()
+                    .map(|i| {
+                        serde_json::json!({
+                            "symbol": &*g.nodes[i].qualified,
+                            "name": &*g.nodes[i].name,
+                            "kind": g.kind(i),
+                            "line": g.nodes[i].line,
+                            "signature": display_signature(g, i),
+                            "score": plan.score[i],
+                        })
+                    })
+                    .collect(),
+            }
+        })
+        .collect();
+    files.sort_by(|a, b| {
+        b.score
+            .total_cmp(&a.score)
+            .then_with(|| a.path.cmp(&b.path))
+    });
+    let used = tokens(text);
+    let truncated = k < plan.order.len();
+    serde_json::json!({
+        "files": files.iter().map(|f| serde_json::json!({
+            "path": f.path,
+            "language": f.language,
+            "score": f.score,
+            "truncated": f.truncated,
+            "symbols": f.symbols,
+        })).collect::<Vec<_>>(),
+        "budget": {
+            "max_tokens": plan.budget,
+            "used_tokens": used,
+            "truncated": truncated,
+            "shown_symbols": k,
+            "total_symbols": plan.order.len(),
+            "shown_files": files.len(),
+        },
+        "text": text,
+    })
+    .to_string()
+}
+
+struct ValueFile {
+    path: String,
+    language: String,
+    score: f64,
+    truncated: bool,
+    symbols: Vec<serde_json::Value>,
+}
+
+/// How many symbols the text map listed, from its closing line.
+fn shown_count(text: &str, fallback: usize) -> usize {
+    text.lines()
+        .rev()
+        .find_map(|l| {
+            l.split("repo map: ")
+                .nth(1)
+                .and_then(|rest| rest.split(' ').next())
+                .and_then(|k| k.parse().ok())
+        })
+        .unwrap_or(fallback)
+}
+
+fn file_language(path: &str) -> String {
+    let ext = path.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
+    devctx_index::lang_for_extension(&ext.to_ascii_lowercase())
+        .map(|l| l.name().to_string())
+        .unwrap_or_default()
+}
+
+fn path_kept(path: &str, prefixes: &[String]) -> bool {
+    if prefixes.is_empty() {
+        return true;
+    }
+    prefixes.iter().any(|raw| {
+        let p = raw.trim().trim_start_matches("./").trim_end_matches('/');
+        if p.is_empty() {
+            return false;
+        }
+        path == p || path.starts_with(&format!("{p}/")) || path.ends_with(&format!("/{p}"))
+    })
+}
+
+fn language_kept(path: &str, language: Option<&str>) -> bool {
+    let Some(want) = language.map(str::trim).filter(|s| !s.is_empty()) else {
+        return true;
+    };
+    file_language(path).eq_ignore_ascii_case(want)
 }
 
 /// The ranked candidates of a map and its fixed closing lines.
 fn plan<'a>(g: &'a MapGraph, q: &RepoMapQuery, max_budget: usize, tail: &[String]) -> Plan<'a> {
-    let asked = q.budget.unwrap_or(DEFAULT_REPO_MAP_BUDGET);
+    let asked = q.token_budget().unwrap_or(DEFAULT_REPO_MAP_BUDGET);
     let max_budget = max_budget.max(MIN_REPO_MAP_BUDGET);
     let budget = asked.clamp(MIN_REPO_MAP_BUDGET, max_budget);
     let mut tail_notes: Vec<String> = Vec::new();
@@ -670,6 +877,8 @@ fn plan<'a>(g: &'a MapGraph, q: &RepoMapQuery, max_budget: usize, tail: &[String
     };
     let mut order: Vec<usize> = (0..n)
         .filter(|&i| !g.nodes[i].test && !g.is_file(i) && !focus.files.contains(&g.nodes[i].file))
+        .filter(|&i| path_kept(&g.files[g.nodes[i].file as usize], &q.paths))
+        .filter(|&i| language_kept(&g.files[g.nodes[i].file as usize], q.language.as_deref()))
         .collect();
     order.sort_by(|&a, &b| {
         let (x, y) = (&g.nodes[a], &g.nodes[b]);
@@ -1469,25 +1678,148 @@ mod tests {
     fn the_query_round_trips_through_its_parameters() {
         let req = RepoMapQuery {
             budget: Some(900),
+            max_tokens: Some(800),
             focus_files: vec!["src/a.rs".into(), "src/b.rs".into()],
             focus_symbols: vec!["Store.open".into()],
             query: Some("why".into()),
+            paths: vec!["src".into()],
+            language: Some("rust".into()),
+            format: Some("json".into()),
             label: Some("[devctx] map of api".into()),
         };
         let pairs: HashMap<&str, String> = req.query_pairs().into_iter().collect();
-        let back = RepoMapQuery::from_params(
+        let back = RepoMapQuery::from_params_ex(
             pairs.get("budget").and_then(|b| b.parse().ok()),
+            pairs.get("max_tokens").and_then(|b| b.parse().ok()),
             pairs.get("focus_files").map(String::as_str),
             pairs.get("focus_symbols").map(String::as_str),
             pairs.get("query").cloned(),
+            pairs.get("paths").map(String::as_str),
+            pairs.get("language").cloned(),
+            pairs.get("format").cloned(),
             pairs.get("label").cloned(),
         );
         assert_eq!(back, req);
+        assert_eq!(req.token_budget(), Some(800));
         assert_eq!(query_identifiers("Cached"), ["Cached"]);
         assert_eq!(
             query_identifiers("how does search_ranked fuse"),
             ["search_ranked"]
         );
         assert!(query_identifiers("how are lists fused").is_empty());
+    }
+
+    #[test]
+    fn max_tokens_is_the_budget_and_zero_is_refused() {
+        let q = RepoMapQuery {
+            max_tokens: Some(0),
+            ..Default::default()
+        };
+        let err = q.validate().unwrap_err();
+        assert!(err.contains("max_tokens"), "{err}");
+        let q = RepoMapQuery {
+            budget: Some(512),
+            max_tokens: Some(256),
+            ..Default::default()
+        };
+        assert_eq!(q.token_budget(), Some(256));
+        q.validate().unwrap();
+    }
+
+    #[test]
+    fn a_tight_max_tokens_budget_is_never_exceeded() {
+        let mut syms = vec![sym(1, "src/a.rs", "file", "src/a.rs", None)];
+        for i in 2..400 {
+            let mut s = sym(i, "src/a.rs", "function", &format!("f{i}"), Some(1));
+            s.signature = Some(format!(
+                "pub fn f{i}({})",
+                "arg: VeryLongTypeName, ".repeat(8)
+            ));
+            syms.push(s);
+        }
+        let g = MapGraph::build(ranked(syms, &[]), &[]);
+        for budget in [256, 300] {
+            let map = render(
+                &g,
+                &RepoMapQuery {
+                    max_tokens: Some(budget),
+                    ..Default::default()
+                },
+                8000,
+                &[],
+            );
+            assert!(
+                tokens(&map) <= budget,
+                "{} tokens for max_tokens {budget}:\n{map}",
+                tokens(&map)
+            );
+        }
+    }
+
+    #[test]
+    fn path_and_language_filters_keep_only_matching_files() {
+        let (syms, edges) = service();
+        let mut extra = ranked(syms, &edges);
+        extra.push(sym(900, "src/web/app.py", "file", "src/web/app.py", None));
+        extra.push(sym(901, "src/web/app.py", "function", "serve", Some(900)));
+        let g = MapGraph::build(extra, &edges);
+        let java = render(
+            &g,
+            &RepoMapQuery {
+                language: Some("java".into()),
+                ..q(1024)
+            },
+            8000,
+            &[],
+        );
+        assert!(
+            java.contains("Hub.java") || java.contains("Hub.get"),
+            "{java}"
+        );
+        assert!(!java.contains("app.py"), "{java}");
+        let web = render(
+            &g,
+            &RepoMapQuery {
+                paths: vec!["src/web".into()],
+                ..q(1024)
+            },
+            8000,
+            &[],
+        );
+        assert!(web.contains("src/web/"), "{web}");
+        assert!(!web.contains("src/core/Hub.java"), "{web}");
+        assert!(!web.contains("src/data/Repo.java"), "{web}");
+    }
+
+    #[test]
+    fn json_format_reports_budget_metadata_and_stays_within_max_tokens() {
+        let (syms, edges) = service();
+        let g = MapGraph::build(syms, &edges);
+        let raw = render(
+            &g,
+            &RepoMapQuery {
+                max_tokens: Some(256),
+                format: Some("json".into()),
+                ..Default::default()
+            },
+            8000,
+            &[],
+        );
+        let v: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        assert!(
+            v["files"].as_array().unwrap().iter().any(|f| {
+                f["symbols"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|s| s["signature"].as_str().unwrap_or("").contains("Hub.get"))
+            }),
+            "{v}"
+        );
+        assert_eq!(v["budget"]["max_tokens"], 256);
+        let text = v["text"].as_str().unwrap();
+        assert!(tokens(text) <= 256, "{}", tokens(text));
+        assert_eq!(v["budget"]["used_tokens"], tokens(text) as u64);
+        assert!(v["budget"]["shown_symbols"].as_u64().unwrap() > 0);
     }
 }
