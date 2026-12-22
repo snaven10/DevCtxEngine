@@ -4,7 +4,11 @@ Notable changes per release. Dates are tag dates. The plan behind 0.8.3 – 0.9.
 is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 `plans/PLAN-009-grafo-estatico-y-contexto/`.
 
-## 0.10.0 — unreleased
+## 0.11.0 — 2026-12-22
+
+Fixes and agent-facing tools on top of 0.10.0: sandboxing and offline
+enforcement, honest status, `detect_changes`, asynchronous indexing with
+auto-sync, and compact MCP output. No index rebuild is required.
 
 ### Compact MCP output and token-budgeted `repo_map`
 
@@ -15,7 +19,8 @@ is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 - `repo_map` accepts `max_tokens` (alias of `budget`), optional `paths` and
   `language` filters, and `format: "json"` for structured files, symbols and
   budget metadata. The map never exceeds the token budget (characters / 4).
-  CLI: `devctx repo-map` (alias of `devctx map`) with `--max-tokens`.
+  Surfaces: MCP `repo_map`, `GET /repo-map`, and CLI `devctx repo-map` (alias
+  of `devctx map`) with `--max-tokens`.
 
 ### Indexing jobs and MCP auto-sync
 
@@ -31,8 +36,59 @@ is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
   `indexing.auto_sync: false`, `DEVCTX_AUTO_SYNC=0`, or
   `devctx serve --no-auto-sync`.
 
-Not tagged yet: the release waits for the field verification and for the
-maintainer's go-ahead. This is PLAN-009, a static symbol graph and context built
+### `detect_changes` / `affected_tests`
+
+- `detect_changes` crosses a git diff with the indexed symbol graph: changed
+  files and symbols, upstream impact, affected tests (`direct` / `transitive`)
+  and a deterministic `risk` (`low` / `medium` / `high`). Inputs: `base`,
+  `target` (`base..target`), `staged`, `depth` (1–4, default 2) and
+  `include_untracked`. A clean tree answers empty lists and `risk.level =
+  "low"`.
+- Surfaces: MCP `detect_changes`, `POST /detect_changes`, and
+  `devctx detect-changes` (`--base`, `--target`, `--staged`, `--depth`,
+  `--format json`).
+
+### Security and stability
+
+- **`read_file` stays inside the repository.** MCP and HTTP resolve the path
+  against the project root, reject `..`, canonicalize, and refuse a target
+  that leaves the repo — including an absolute path or a symlink that points
+  outside. The error is `outside this repository` and does not include the
+  file contents.
+- **`embeddings.offline: true` no longer downloads.** If the model is missing
+  from the cache (`HF_HOME` or `DEVCTX_MODEL_CACHE`), loading fails with a
+  message that no download was attempted.
+- **`memory-forget` and `memory-purge` go through `serve`.** While the project
+  server (or the central daemon) holds the DuckDB lock, the CLI uses
+  `POST /memory/forget` and `POST /memory/purge` instead of opening the
+  database itself.
+- **`devctx tui` without a TTY** returns an error before `ratatui::init()`,
+  instead of panicking.
+- The MCP version probe test hangs for real (`sleep` that never exits)
+  instead of depending on `sleep --version`.
+
+### Reliability and polish
+
+- `up_to_date` is false when the work tree has indexable uncommitted changes
+  (tracked files modified or deleted, or untracked files the indexer would
+  take). Status JSON now includes `dirty`.
+- An unknown search mode, or an empty / whitespace-only query, is a
+  validation error (`invalid_params` on MCP, `400` on HTTP; the CLI rejects
+  it too). `POST /read_file` on non-UTF-8 content answers `415 Unsupported
+  Media Type`.
+- `remember.files` accepts a JSON array of strings or a comma-separated
+  string.
+- Auto-spawned servers (`spawn_server`) generate a bearer token, pass it as
+  `serve --token`, and write it to `serve.json` (`0600` on Unix). CLI, MCP
+  and TUI clients read that token; `/health` stays unauthenticated.
+- Workspace MSRV (`rust-version`) is **1.88**, the minimum of the locked
+  graph. CI still builds on `stable`.
+- README, MCP tool table, search flags and rerank comments match the current
+  defaults and commands.
+
+## 0.10.0 — 2026-10-16
+
+This is PLAN-009, a static symbol graph and context built
 on it (`plans/PLAN-009-grafo-estatico-y-contexto/`).
 
 The call graph of 0.9 — one relation, names matched by suffix, library calls
