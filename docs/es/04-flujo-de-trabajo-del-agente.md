@@ -253,7 +253,10 @@ cambio, corré `devctx serve --stop`.
 
 `index_status` reporta el último commit indexado y si el índice está al día. Si
 está atrasado, `index_repo` lo pone al día de forma incremental — solo lo que
-cambió.
+cambió. En un repositorio grande pasa `wait: false` y consulta `index_status`
+en lugar de esperar una sola llamada MCP. Mientras corre el servidor del
+proyecto, auto-sync también recoge ediciones sin commitear sin un `index_repo`
+manual.
 
 `extractor_stale: true` es otra cosa: el índice lo construyó una versión más
 vieja (tras pasar a 0.10, todo índice está en ese estado una vez). Una corrida

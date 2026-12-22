@@ -251,6 +251,25 @@ pub struct Indexing {
     /// not indexed.
     #[serde(default)]
     pub branches: Vec<String>,
+
+    /// Keep the index fresh while a project server is running: watch the work
+    /// tree and re-index saved files after a short debounce, and catch edits
+    /// the watcher missed when a search finds the work tree stale. Default
+    /// `true`. `DEVCTX_AUTO_SYNC` (`0`/`1`) overrides it. MCP sessions talk to
+    /// that server, so they inherit the same behaviour.
+    #[serde(default = "default_true")]
+    pub auto_sync: bool,
+
+    /// Milliseconds to wait after the last change before auto-sync indexes
+    /// the pending paths. Default `750`. `DEVCTX_AUTO_SYNC_DEBOUNCE_MS`
+    /// overrides it. Editors save in bursts; coalescing avoids re-embedding
+    /// the same file three times a second.
+    #[serde(default = "default_auto_sync_debounce_ms")]
+    pub auto_sync_debounce_ms: u64,
+}
+
+fn default_auto_sync_debounce_ms() -> u64 {
+    750
 }
 
 impl Default for Indexing {
@@ -260,6 +279,8 @@ impl Default for Indexing {
             include_build: false,
             exclude: Vec::new(),
             branches: Vec::new(),
+            auto_sync: true,
+            auto_sync_debounce_ms: default_auto_sync_debounce_ms(),
         }
     }
 }
@@ -297,6 +318,28 @@ impl Indexing {
     /// configured this does not suddenly have its index declared invalid.
     pub fn tracks(&self, branch: &str) -> bool {
         self.branches.is_empty() || self.branches.iter().any(|b| b == branch)
+    }
+
+    /// Whether auto-sync should run, after the `DEVCTX_AUTO_SYNC` override.
+    pub fn auto_sync_enabled(&self) -> bool {
+        match std::env::var("DEVCTX_AUTO_SYNC") {
+            Ok(v) => match v.trim().to_ascii_lowercase().as_str() {
+                "0" | "false" | "off" | "no" => false,
+                "1" | "true" | "on" | "yes" => true,
+                _ => self.auto_sync,
+            },
+            Err(_) => self.auto_sync,
+        }
+    }
+
+    /// Debounce for auto-sync, after `DEVCTX_AUTO_SYNC_DEBOUNCE_MS`.
+    pub fn auto_sync_debounce(&self) -> std::time::Duration {
+        let ms = std::env::var("DEVCTX_AUTO_SYNC_DEBOUNCE_MS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(self.auto_sync_debounce_ms)
+            .max(50);
+        std::time::Duration::from_millis(ms)
     }
 }
 
@@ -711,6 +754,19 @@ mod tests {
         .unwrap();
         assert_eq!(cfg.indexing.default_branch(), Some("main"));
         assert!(cfg.indexing.tracks("qa"));
+    }
+
+    #[test]
+    fn auto_sync_defaults_on_and_round_trips_through_yaml() {
+        let defaults = Indexing::default();
+        assert!(defaults.auto_sync);
+        assert_eq!(defaults.auto_sync_debounce_ms, 750);
+        let cfg = ProjectConfig::from_yaml(
+            "indexing:\n  auto_sync: false\n  auto_sync_debounce_ms: 200\n",
+        )
+        .unwrap();
+        assert!(!cfg.indexing.auto_sync);
+        assert_eq!(cfg.indexing.auto_sync_debounce_ms, 200);
     }
 
     /// A new project should start on the fast path. HNSW measured 84 ms → 49 ms

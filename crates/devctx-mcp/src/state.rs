@@ -74,6 +74,16 @@ pub struct IndexProgress {
     /// What the run is doing when it is not on a file: `loading model`,
     /// `files`, `prune`, `hnsw`, `fts`, `checkpoint`.
     pub phase: String,
+    /// Chunks written or reused so far this run.
+    pub chunks: usize,
+    /// Vectors the embedder produced so far this run.
+    pub embeddings: usize,
+    /// Job this run belongs to (`job-N`), empty before the first job.
+    pub job_id: String,
+    /// Unix epoch milliseconds when the current (or last) run started.
+    pub started_at_ms: u64,
+    /// Unix epoch milliseconds of the last progress update.
+    pub updated_at_ms: u64,
 }
 
 /// Writes an indexing run's progress where a request handler can read it.
@@ -123,6 +133,10 @@ impl SharedProgress {
         p.file.clear();
         p.phase.clear();
         p.phase.push_str(phase);
+        p.chunks = 0;
+        p.embeddings = 0;
+        p.started_at_ms = unix_ms();
+        p.updated_at_ms = p.started_at_ms;
         p.advanced = Some(Instant::now());
     }
 
@@ -147,6 +161,7 @@ impl SharedProgress {
             // The end of a run is activity too: the idle timer counts from
             // here, not from the request that started it long ago (see
             // `AppState::last_index_activity`).
+            p.updated_at_ms = unix_ms();
             p.advanced = Some(Instant::now());
         }
     }
@@ -160,6 +175,7 @@ impl ProgressSink for SharedProgress {
             p.total = total;
             p.phase.clear();
             p.phase.push_str("files");
+            p.updated_at_ms = unix_ms();
             p.advanced = Some(Instant::now());
             return;
         }
@@ -178,6 +194,7 @@ impl ProgressSink for SharedProgress {
             p.phase.clear();
             p.phase.push_str(name);
         }
+        p.updated_at_ms = unix_ms();
         p.advanced = Some(Instant::now());
     }
 
@@ -193,8 +210,27 @@ impl ProgressSink for SharedProgress {
         p.done += 1;
         p.file.clear();
         p.file.push_str(path);
+        p.updated_at_ms = unix_ms();
         p.advanced = Some(Instant::now());
     }
+
+    fn chunks(&self, chunks: usize, embeddings: usize) {
+        if !self.owns.load(Ordering::SeqCst) {
+            return;
+        }
+        let mut p = self.lock();
+        p.chunks = chunks;
+        p.embeddings = embeddings;
+        p.updated_at_ms = unix_ms();
+        p.advanced = Some(Instant::now());
+    }
+}
+
+fn unix_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 /// One line on stderr (`serve.log`) when a model is loaded or let go: key, how
@@ -300,6 +336,12 @@ pub struct AppState {
     /// Times it was dropped because an `index` ended: a graph read across
     /// one is not kept.
     repo_map_drops: AtomicUsize,
+    /// Serialised indexing jobs (async `index_repo`, coalescing, lookup).
+    index_jobs: Arc<crate::jobs::IndexJobs>,
+    /// Auto-sync thread has been started for this server.
+    pub(crate) auto_sync_started: AtomicBool,
+    /// Raised to stop the auto-sync thread.
+    pub(crate) auto_sync_stop: Arc<AtomicBool>,
 }
 
 impl AppState {
@@ -346,6 +388,9 @@ impl AppState {
             repo_map: Mutex::new(None),
             repo_map_loads: AtomicUsize::new(0),
             repo_map_drops: AtomicUsize::new(0),
+            index_jobs: Arc::new(crate::jobs::IndexJobs::new()),
+            auto_sync_started: AtomicBool::new(false),
+            auto_sync_stop: Arc::new(AtomicBool::new(false)),
         })
     }
 
@@ -1320,7 +1365,14 @@ fn cap_whole_file(content: &str, budget_tokens: usize) -> String {
 
 /// `index_repo` tool: run the pipeline and return a summary.
 pub fn do_index(state: &AppState, full: bool) -> Result<String, String> {
-    do_index_inner(state, full, None, None)
+    state.submit_index(
+        crate::jobs::JobSpec {
+            full,
+            branch: None,
+            paths: Vec::new(),
+        },
+        true,
+    )
 }
 
 /// Index a named branch. `None` falls back to the project's declared default,
@@ -1331,13 +1383,27 @@ pub fn do_index(state: &AppState, full: bool) -> Result<String, String> {
 /// server's branch instead, and said nothing. A caller asking for a specific
 /// branch and silently getting another is worse than an error.
 pub fn do_index_on(state: &AppState, full: bool, branch: Option<String>) -> Result<String, String> {
-    do_index_inner(state, full, None, branch)
+    state.submit_index(
+        crate::jobs::JobSpec {
+            full,
+            branch,
+            paths: Vec::new(),
+        },
+        true,
+    )
 }
 
 /// Index exactly these repo-relative paths — what a file watcher needs, since a
 /// save moves no commit and the commit diff would therefore be empty.
 pub fn do_index_paths(state: &AppState, paths: &[String]) -> Result<String, String> {
-    do_index_inner(state, false, Some(paths), None)
+    state.submit_index(
+        crate::jobs::JobSpec {
+            full: false,
+            branch: None,
+            paths: paths.to_vec(),
+        },
+        true,
+    )
 }
 
 /// Load the embedder, reporting progress whenever the model cache grows.
@@ -1543,6 +1609,158 @@ impl AppState {
             .advanced
     }
 
+    /// Whether auto-sync is enabled for this project (config + env).
+    pub fn auto_sync_enabled(&self) -> bool {
+        self.cfg.indexing.auto_sync_enabled()
+    }
+
+    /// Debounce used by auto-sync.
+    pub fn auto_sync_debounce(&self) -> Duration {
+        self.cfg.indexing.auto_sync_debounce()
+    }
+
+    /// Effective exclude patterns, for the auto-sync watcher.
+    pub fn effective_excludes(&self) -> Vec<String> {
+        self.cfg.indexing.effective_excludes()
+    }
+
+    /// The project's own store, lock files and `.devctx/` are not source.
+    /// Auto-sync must not treat them as stale work-tree edits.
+    pub fn is_internal_state_path(&self, path: &str) -> bool {
+        let norm = path.replace('\\', "/");
+        if norm == ".devctx" || norm.starts_with(".devctx/") {
+            return true;
+        }
+        if norm.ends_with(".compact.lock") || norm.ends_with(".duckdb") {
+            return true;
+        }
+        let state_dir = PathBuf::from(&self.cfg.state_dir);
+        if state_dir.as_os_str().is_empty() {
+            return false;
+        }
+        let abs = if state_dir.is_absolute() {
+            state_dir
+        } else {
+            self.root.join(&state_dir)
+        };
+        let Ok(rel) = abs.strip_prefix(&self.root) else {
+            return false;
+        };
+        let rel = rel.to_string_lossy().replace('\\', "/");
+        if rel.is_empty() {
+            return false;
+        }
+        norm == rel || norm.starts_with(&format!("{rel}/"))
+    }
+
+    /// Submit an indexing job. `wait` false returns as soon as the job is
+    /// accepted; the driver runs on a background thread.
+    pub fn submit_index(&self, spec: crate::jobs::JobSpec, wait: bool) -> Result<String, String> {
+        let submitted = self.index_jobs.submit(spec);
+        if submitted.should_drive {
+            if wait {
+                self.drive_index_jobs();
+            } else {
+                // Fire-and-forget needs an `Arc` to outlive this call.
+                self.index_jobs.abandon_drive();
+                return Err("async indexing requires AppState::submit_index_async".into());
+            }
+        }
+        if wait {
+            self.index_jobs.wait(&submitted.id)
+        } else {
+            let snap = self
+                .index_jobs
+                .get(&submitted.id)
+                .unwrap_or(submitted.snapshot);
+            Ok(snap.to_json().to_string())
+        }
+    }
+
+    /// Like [`Self::submit_index`] with `wait: false`, driving on a background
+    /// thread so the caller is not blocked.
+    pub fn submit_index_async(
+        self: &Arc<Self>,
+        spec: crate::jobs::JobSpec,
+    ) -> Result<String, String> {
+        let submitted = self.index_jobs.submit(spec);
+        if submitted.should_drive {
+            let state = self.clone();
+            std::thread::Builder::new()
+                .name("devctx-index-job".into())
+                .spawn(move || state.drive_index_jobs())
+                .map_err(|e| {
+                    self.index_jobs.abandon_drive();
+                    format!("starting the index job: {e}")
+                })?;
+        }
+        let snap = self
+            .index_jobs
+            .get(&submitted.id)
+            .unwrap_or(submitted.snapshot);
+        Ok(snap.to_json().to_string())
+    }
+
+    fn drive_index_jobs(&self) {
+        self.index_jobs.drive(|spec| {
+            {
+                let mut p = self
+                    .index_progress
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                if let Some(cur) = self.index_jobs.current() {
+                    p.job_id = cur.id;
+                }
+            }
+            let paths = (!spec.paths.is_empty()).then_some(spec.paths.as_slice());
+            do_index_inner(self, spec.full, paths, spec.branch.clone())
+        });
+    }
+
+    /// Paths whose work-tree content is not what the index holds.
+    pub fn stale_index_paths(&self) -> Vec<String> {
+        let Ok(git) = self.git() else {
+            return Vec::new();
+        };
+        let Ok(store) = self.open_store() else {
+            return Vec::new();
+        };
+        let branch = git.state().branch;
+        let exclude = build_exclude(&self.cfg.indexing.effective_excludes());
+        let repo_path = git.root().to_string_lossy();
+        let mut out = Vec::new();
+        let tracked = git.dirty_tracked().unwrap_or_default();
+        let untracked = git.untracked().unwrap_or_default();
+        for path in tracked.iter().chain(untracked.iter()) {
+            if path_kept_out_of_index(path, &exclude) || self.is_internal_state_path(path) {
+                continue;
+            }
+            let full = git.root().join(path);
+            let stored = store
+                .get_file_state(&repo_path, &branch, path)
+                .ok()
+                .flatten();
+            if !full.exists() {
+                if stored.is_some() {
+                    out.push(path.clone());
+                }
+                continue;
+            }
+            let Ok(text) = std::fs::read_to_string(&full) else {
+                if stored.is_some() {
+                    out.push(path.clone());
+                }
+                continue;
+            };
+            let hash = content_hash(&text);
+            match stored {
+                Some(fs) if fs.content_hash == hash => {}
+                _ => out.push(path.clone()),
+            }
+        }
+        out
+    }
+
     /// Whether an indexing run is in flight at all, advancing or not.
     pub fn index_running(&self) -> bool {
         self.index_progress
@@ -1604,6 +1822,10 @@ pub fn do_index_progress(state: &AppState) -> Result<String, String> {
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .clone();
+    let job = state
+        .index_jobs
+        .current()
+        .or_else(|| state.index_jobs.last_finished());
     Ok(json!({
         "running": p.running,
         "run": p.run,
@@ -1611,8 +1833,29 @@ pub fn do_index_progress(state: &AppState) -> Result<String, String> {
         "done": p.done,
         "file": p.file,
         "phase": p.phase,
+        "chunks": p.chunks,
+        "embeddings": p.embeddings,
+        "job_id": if p.job_id.is_empty() { Value::Null } else { json!(p.job_id) },
+        "started_at_ms": p.started_at_ms,
+        "updated_at_ms": p.updated_at_ms,
+        "job": job.as_ref().map(|j| j.to_json()),
     })
     .to_string())
+}
+
+/// Look up one indexing job by id, or the current / last finished one.
+pub fn do_index_job(state: &AppState, id: Option<&str>) -> Result<String, String> {
+    let job = match id.filter(|s| !s.is_empty()) {
+        Some(id) => state.index_jobs.get(id),
+        None => state
+            .index_jobs
+            .current()
+            .or_else(|| state.index_jobs.last_finished()),
+    };
+    match job {
+        Some(j) => Ok(j.to_json().to_string()),
+        None => Ok(json!({ "state": "idle" }).to_string()),
+    }
 }
 
 /// What `index_status` says when the checked-out branch has no index record.
@@ -1801,6 +2044,16 @@ pub fn do_index_status(state: &AppState) -> Result<String, String> {
         });
     }
     value["compaction"] = compaction;
+    if let Ok(progress) = do_index_progress(state) {
+        if let Ok(p) = serde_json::from_str::<Value>(&progress) {
+            value["progress"] = p;
+        }
+    }
+    value["auto_sync"] = json!({
+        "enabled": state.auto_sync_enabled(),
+        "active": state.auto_sync_started.load(Ordering::SeqCst),
+        "debounce_ms": state.auto_sync_debounce().as_millis() as u64,
+    });
     Ok(value.to_string())
 }
 
@@ -1813,7 +2066,7 @@ fn work_tree_dirty(state: &AppState, git: &GitRepo) -> bool {
     tracked
         .iter()
         .chain(untracked.iter())
-        .any(|p| !path_kept_out_of_index(p, &exclude))
+        .any(|p| !path_kept_out_of_index(p, &exclude) && !state.is_internal_state_path(p))
 }
 
 /// Whether the index is missing the current work-tree content of any
@@ -1824,7 +2077,7 @@ fn work_tree_unindexed(state: &AppState, store: &Store, git: &GitRepo, branch: &
     let tracked = git.dirty_tracked().unwrap_or_default();
     let untracked = git.untracked().unwrap_or_default();
     for path in tracked.iter().chain(untracked.iter()) {
-        if path_kept_out_of_index(path, &exclude) {
+        if path_kept_out_of_index(path, &exclude) || state.is_internal_state_path(path) {
             continue;
         }
         let full = git.root().join(path);
@@ -12303,5 +12556,168 @@ mod tests {
         assert!(!err.contains("LEAKED_SYMLINK_SECRET"), "{err}");
         let _ = std::fs::remove_file(&outside);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn fake_embedder(state: &AppState) {
+        struct Fake(usize);
+        impl EmbeddingProvider for Fake {
+            fn embed(&self, texts: &[String]) -> devctx_embed::Result<Vec<Vec<f32>>> {
+                Ok(texts
+                    .iter()
+                    .map(|t| {
+                        (0..self.0)
+                            .map(|j| ((t.len() + j) % 10) as f32 / 10.0)
+                            .collect()
+                    })
+                    .collect())
+            }
+            fn dimension(&self) -> usize {
+                self.0
+            }
+            fn model_name(&self) -> &str {
+                "fake"
+            }
+        }
+        let dim = configured_dimension(&state.cfg);
+        *state.embedder.lock().unwrap() = Some(Cached {
+            value: Arc::new(Fake(dim)),
+            last_used: Instant::now(),
+            key: "fake/fake".into(),
+            loaded_at: procmem::unix_now(),
+        });
+    }
+
+    fn indexed_repo(tag: &str) -> (Arc<AppState>, PathBuf) {
+        let repo =
+            std::env::temp_dir().join(format!("devctx_mcp_job_{tag}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&repo);
+        std::fs::create_dir_all(&repo).unwrap();
+        sh(&repo, &["init", "-q", "-b", "main"]);
+        std::fs::write(repo.join("lib.rs"), "pub fn greet() {}\n").unwrap();
+        sh(&repo, &["add", "-A"]);
+        sh(&repo, &["commit", "-q", "-m", "init"]);
+        let mut cfg = ProjectConfig::default();
+        cfg.project.path = repo.to_string_lossy().into_owned();
+        // Keep the store outside the work tree so writing it cannot look like
+        // a source edit to auto-sync.
+        cfg.state_dir = std::env::temp_dir()
+            .join(format!("devctx_mcp_job_{tag}_state_{}", std::process::id()))
+            .to_string_lossy()
+            .into_owned();
+        cfg.indexing.auto_sync = false;
+        let state = Arc::new(AppState::build(cfg).unwrap());
+        fake_embedder(&state);
+        (state, repo)
+    }
+
+    #[test]
+    fn async_index_job_reports_progress_and_completes() {
+        let (state, repo) = indexed_repo("async");
+        let started: Value = serde_json::from_str(
+            &state
+                .submit_index_async(crate::jobs::JobSpec::incremental())
+                .unwrap(),
+        )
+        .unwrap();
+        let id = started["id"].as_str().unwrap().to_string();
+        assert!(
+            started["state"] == "running" || started["state"] == "queued",
+            "{started}"
+        );
+        let body = state.index_jobs.wait(&id).unwrap();
+        let summary: Value = serde_json::from_str(&body).unwrap();
+        assert!(summary["files_indexed"].as_u64().unwrap() >= 1, "{summary}");
+        let job: Value = serde_json::from_str(&do_index_job(&state, Some(&id)).unwrap()).unwrap();
+        assert_eq!(job["state"], "completed", "{job}");
+        let progress: Value = serde_json::from_str(&do_index_progress(&state).unwrap()).unwrap();
+        assert_eq!(progress["running"], false, "{progress}");
+        assert!(progress.get("chunks").is_some(), "{progress}");
+        let status: Value = serde_json::from_str(&do_index_status(&state).unwrap()).unwrap();
+        assert_eq!(status["indexed"], true, "{status}");
+        assert!(status.get("progress").is_some(), "{status}");
+        let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn concurrent_index_requests_coalesce_on_one_job() {
+        let (state, repo) = indexed_repo("coalesce");
+        let a = state
+            .submit_index_async(crate::jobs::JobSpec::incremental())
+            .unwrap();
+        let b = state
+            .submit_index_async(crate::jobs::JobSpec::incremental())
+            .unwrap();
+        let ja: Value = serde_json::from_str(&a).unwrap();
+        let jb: Value = serde_json::from_str(&b).unwrap();
+        assert_eq!(ja["id"], jb["id"], "{ja} {jb}");
+        let id = ja["id"].as_str().unwrap();
+        state.index_jobs.wait(id).unwrap();
+        assert_eq!(state.index_jobs.get(id).unwrap().state, "completed");
+        let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn auto_sync_indexes_an_uncommitted_edit_without_manual_index() {
+        let (state, repo) = indexed_repo("autosync");
+        do_index(&state, false).unwrap();
+        // Re-enable auto-sync for this server; indexed_repo turned it off so
+        // the first index stayed under the test's control.
+        // AppState keeps its config private: start() reads auto_sync_enabled,
+        // which honours the config copied at build. Rebuild with auto_sync on.
+        drop(state);
+        let mut cfg = ProjectConfig::default();
+        cfg.project.path = repo.to_string_lossy().into_owned();
+        cfg.state_dir = std::env::temp_dir()
+            .join(format!(
+                "devctx_mcp_job_autosync_state_{}",
+                std::process::id()
+            ))
+            .to_string_lossy()
+            .into_owned();
+        cfg.indexing.auto_sync = true;
+        cfg.indexing.auto_sync_debounce_ms = 80;
+        let state = Arc::new(AppState::build(cfg).unwrap());
+        fake_embedder(&state);
+        do_index(&state, false).unwrap();
+        crate::autosync::start(state.clone());
+        std::fs::write(
+            repo.join("lib.rs"),
+            "pub fn greet() {}\npub fn autosync_marker() {}\n",
+        )
+        .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(15);
+        let mut found = false;
+        while Instant::now() < deadline {
+            if state.stale_index_paths().is_empty() {
+                found = true;
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        crate::autosync::stop(&state);
+        assert!(found, "auto-sync never indexed the edited file");
+        let _ = std::fs::remove_dir_all(&repo);
+    }
+
+    #[test]
+    fn auto_sync_opt_out_leaves_the_edit_unindexed() {
+        let (state, repo) = indexed_repo("autosync_off");
+        do_index(&state, false).unwrap();
+        crate::autosync::start(state.clone());
+        assert!(
+            !state.auto_sync_started.load(Ordering::SeqCst),
+            "opt-out must not start the watcher"
+        );
+        std::fs::write(
+            repo.join("lib.rs"),
+            "pub fn greet() {}\npub fn leftover_marker() {}\n",
+        )
+        .unwrap();
+        std::thread::sleep(Duration::from_millis(400));
+        assert!(
+            !state.stale_index_paths().is_empty(),
+            "without auto-sync the edit stays stale"
+        );
+        let _ = std::fs::remove_dir_all(&repo);
     }
 }

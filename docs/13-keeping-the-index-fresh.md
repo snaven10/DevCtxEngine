@@ -2,7 +2,7 @@
 
 > 🇪🇸 [Leer en español](es/13-mantener-el-indice-al-dia.md)
 
-Four ways to avoid running `devctx index` by hand, in the order most people want
+Five ways to avoid running `devctx index` by hand, in the order most people want
 them.
 
 ---
@@ -97,7 +97,28 @@ it lands on a tracked branch (see `indexing.branches`).
 Uninstall handles each hook independently: a `post-commit` that also runs your
 linter keeps the linter, while a `post-merge` that was ours alone is deleted.
 
-## 2. `devctx watch`
+## 2. Auto-sync in MCP sessions
+
+While a project server is running, auto-sync watches the work tree and
+re-indexes saved files after a short debounce — the same window `devctx watch`
+covers, without a separate process. MCP sessions talk to that server, so an
+agent can edit a file and search again without calling `index_repo`.
+
+```yaml
+indexing:
+  auto_sync: true
+  auto_sync_debounce_ms: 750
+```
+
+`DEVCTX_AUTO_SYNC=0` or `devctx serve --no-auto-sync` turns it off. Concurrent
+saves join the same indexing job as a manual `index_repo`, so they never take a
+second DuckDB lock.
+
+A large first index should use `index_repo` with `wait: false` and poll
+`index_status` (`progress` / job state). Passing `_meta.progressToken` on a
+waiting `index_repo` emits MCP `notifications/progress`.
+
+## 3. `devctx watch`
 
 Covers the one window the hook cannot — work written but not committed.
 
@@ -121,7 +142,7 @@ mid-save (`~`, `.swp`, `.#foo`, `foo.rs___jb_tmp___`).
 - On Linux each watched directory costs an inotify watch. A large repository can
   exhaust the per-user cap; the error says how to raise it.
 
-## 3. `devctx reindex`
+## 4. `devctx reindex`
 
 Drive the registry rather than one repository:
 
@@ -136,7 +157,7 @@ Each project is indexed through its own server, so this never takes a second loc
 on a database another process owns. One project failing does not stop the rest;
 the failures are collected and reported at the end.
 
-## 4. The central scheduler
+## 5. The central scheduler
 
 For repositories you are not currently sitting in. See
 [The Central Store §7](12-central-store.md#7-background-reindex). Off by default.

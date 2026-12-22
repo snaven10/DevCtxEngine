@@ -11,12 +11,13 @@ use crate::repo_map::RepoMapQuery;
 use crate::skeleton::SkeletonQuery;
 use crate::state::{
     do_backfill_links, do_build_context_with, do_detect_changes, do_impact_with, do_index,
-    do_index_status, do_list_projects, do_memories_by_file, do_memories_by_symbol,
-    do_memory_context, do_memory_forget, do_memory_move, do_memory_refs, do_memory_stats,
-    do_plan_status, do_read_file, do_read_symbol, do_recall_scoped, do_references_with,
-    do_remember, do_remember_shared, do_repo_map, do_routes_for_handler, do_search,
-    do_search_project, do_search_routes, do_skeleton, do_summarize, do_traverse, parse_mode,
-    AppState, ContextOpts, DetectQuery, MemoriesOpts, Page, PlanListOpts, TraverseQuery,
+    do_index_job, do_index_progress, do_index_status, do_list_projects, do_memories_by_file,
+    do_memories_by_symbol, do_memory_context, do_memory_forget, do_memory_move, do_memory_refs,
+    do_memory_stats, do_plan_status, do_read_file, do_read_symbol, do_recall_scoped,
+    do_references_with, do_remember, do_remember_shared, do_repo_map, do_routes_for_handler,
+    do_search, do_search_project, do_search_routes, do_skeleton, do_summarize, do_traverse,
+    parse_mode, AppState, ContextOpts, DetectQuery, MemoriesOpts, Page, PlanListOpts,
+    TraverseQuery,
 };
 
 /// Connection to a shared server the MCP routes through.
@@ -416,15 +417,18 @@ impl Backend {
         sel: &devctx_search::KindSel,
     ) -> Result<String, String> {
         match self {
-            Backend::Local(s) => do_search(
-                s,
-                query,
-                limit,
-                language,
-                parse_mode(mode.as_deref())?,
-                rerank,
-                sel,
-            ),
+            Backend::Local(s) => {
+                crate::autosync::kick_if_stale(s);
+                do_search(
+                    s,
+                    query,
+                    limit,
+                    language,
+                    parse_mode(mode.as_deref())?,
+                    rerank,
+                    sel,
+                )
+            }
             Backend::Remote(r, _) => r
                 .post(
                     "/search",
@@ -478,9 +482,43 @@ impl Backend {
         }
     }
 
+    /// Start or join an indexing job and return immediately.
+    pub fn index_async(&self, full: bool) -> Result<String, String> {
+        match self {
+            Backend::Local(s) => s.submit_index_async(crate::jobs::JobSpec {
+                full,
+                branch: None,
+                paths: Vec::new(),
+            }),
+            Backend::Remote(r, _) => r.post("/index", json!({ "full": full, "async": true })),
+        }
+    }
+
+    /// Progress of the current or last indexing job.
+    pub fn index_progress(&self) -> Result<String, String> {
+        match self {
+            Backend::Local(s) => do_index_progress(s),
+            Backend::Remote(r, _) => r.get("/index/progress"),
+        }
+    }
+
+    /// Look up one job, or the current / last finished one.
+    pub fn index_job(&self, id: Option<&str>) -> Result<String, String> {
+        match self {
+            Backend::Local(s) => do_index_job(s, id),
+            Backend::Remote(r, _) => match id {
+                Some(id) => r.get(&format!("/index/job?id={}", urlencode(id))),
+                None => r.get("/index/job"),
+            },
+        }
+    }
+
     pub fn index_status(&self) -> Result<String, String> {
         match self {
-            Backend::Local(s) => do_index_status(s),
+            Backend::Local(s) => {
+                crate::autosync::kick_if_stale(s);
+                do_index_status(s)
+            }
             Backend::Remote(r, _) => r.get("/status"),
         }
     }

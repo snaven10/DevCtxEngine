@@ -28,7 +28,9 @@ serde = { workspace = true }
 serde_json = "1"
 ureq = { version = "2", features = ["json"] }
 rmcp = { version = "3", features = ["server", "transport-io", "macros", "schemars"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "time"] }
+notify = "7"
+ignore = "0.4"
 
 [target.'cfg(target_env = "gnu")'.dependencies]
 # Only for `malloc_trim`: see `AppState::release_idle_models`.

@@ -224,8 +224,8 @@ ready to start.
 | `list_projects` | Every repository tracked: name, path, model, index freshness |
 | `use_project` | Bind this session to a project |
 | `search_project` | Search a *different* registered project by name |
-| `index_repo` | Index: git diff → parse → chunk → embed → store |
-| `index_status` | Last-indexed commit and counts for this repo and branch, whether it is current (`up_to_date`), whether the extractor is older than this binary (`extractor_stale`) and the `mcp` version block |
+| `index_repo` | Index: git diff → parse → chunk → embed → store. Default waits and returns a summary. `wait: false` starts a background job and returns its id; `job_id` looks a job up. Concurrent calls join one job. With `_meta.progressToken`, progress notifications are emitted while waiting |
+| `index_status` | Last-indexed commit and counts for this repo and branch, whether it is current (`up_to_date`), whether the extractor is older than this binary (`extractor_stale`), live `progress` / job state, `auto_sync`, and the `mcp` version block |
 
 `search_project` is for when the answer lives in a repository other than the one
 you are working in — the backend question you hit while editing the frontend.

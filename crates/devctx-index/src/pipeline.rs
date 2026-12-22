@@ -39,6 +39,10 @@ pub trait ProgressSink: Sync {
     fn cancelled(&self) -> bool {
         false
     }
+    /// Running totals after a file: chunks stored or reused, and vectors the
+    /// embedder actually produced this run. Default is a no-op so a progress
+    /// bar that only cares about files stays unchanged.
+    fn chunks(&self, _chunks: usize, _embeddings: usize) {}
 }
 
 /// How often a long, un-instrumentable phase reports that it is still alive.
@@ -451,6 +455,7 @@ pub fn run(req: IndexRequest) -> Result<IndexResult> {
         reuse_vectors: prev.is_some() && !model_changed && (fp_matches || fp_legacy),
         extractor_current: !prev_extractor_stale,
         derived,
+        embeddings: std::cell::Cell::new(0),
     };
 
     let mut result = IndexResult {
@@ -602,6 +607,9 @@ pub fn run(req: IndexRequest) -> Result<IndexResult> {
             Change::Added(file) | Change::Modified(file) => {
                 ctx.index_file(&file, &mut result)?;
             }
+        }
+        if let Some(p) = req.progress {
+            p.chunks(result.chunks, ctx.embeddings.get());
         }
     }
 
@@ -1075,6 +1083,8 @@ struct Ctx<'a> {
     extractor_current: bool,
     /// The derived indexes, taken down before the first write.
     derived: Derived<'a>,
+    /// Vectors this run asked the embedder to produce (not reused, not copied).
+    embeddings: std::cell::Cell<usize>,
 }
 
 /// The `index_meta` value of [`EMBED_FP_META_KEY`] while a run under another
@@ -1331,6 +1341,8 @@ impl Ctx<'_> {
             }
         };
         let (points, reused) = self.embed(file, &language, &chunks)?;
+        self.embeddings
+            .set(self.embeddings.get() + chunks.len().saturating_sub(reused));
         let symbol_count = parsed.as_ref().map_or(0, |p| p.symbols.len());
         let chunk_count = chunks.len();
 
