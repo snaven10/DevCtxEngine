@@ -166,7 +166,7 @@ and delete the file).
 | `impact_analysis` | Transitive callers (blast radius) and callees, by depth, each with `confidence` and `via`; by default high/medium calls only, no tests, no library callees, 200 per direction — what that leaves out is counted; calls through an interface, abstract class or trait are followed as `via: "dispatch"` (never `high`). `min_confidence`, `include_tests`, `include_external`, `max_nodes`, `dispatch` (see [Symbol graph](symbol-graph.md#impact_analysissymbol--blast-radius)) |
 | `detect_changes` | Git diff (`base`, `target`, `staged`) mapped onto indexed symbols, transitive callers, affected tests, and a `risk` score. Call it before running tests or reviewing a PR. CLI: `devctx detect-changes` |
 | `traverse` | Walk the symbol graph hop by hop from a symbol: `kinds` (calls, instantiates, imports, inherits, implements, contains, references), `direction` in/out/both, `depth` 1-4; nodes with `sym` and the edges that reached them, paged (`limit`, `offset`, `next_offset`, `omitted`), with the filters of `impact_analysis` (see [Symbol graph](symbol-graph.md#traversesymbol--walk-the-graph-yourself)) |
-| `repo_map` | A map of the repository to orient yourself: the signatures (no bodies) most relevant to `focus_files`, `focus_symbols` or `query`, grouped by file, ranked by personalized PageRank, within `budget` tokens (1024); text (see [Symbol graph](symbol-graph.md#repo_map--a-map-to-orient-yourself)) |
+| `repo_map` | A map of the repository to orient yourself: the signatures (no bodies) most relevant to `focus_files`, `focus_symbols` or `query`, grouped by file, ranked by personalized PageRank, within `max_tokens` / `budget` tokens (1024); optional `paths` and `language` filters; text, or JSON with `format: "json"` (see [Symbol graph](symbol-graph.md#repo_map--a-map-to-orient-yourself)) |
 | `skeleton` | The structure of one file to locate where something is: its symbols with signatures and `[l1-l2]`, nested, no bodies, imports in one line; within `DEVCTX_MAX_OUTPUT_TOKENS`; text (see [Symbol graph](symbol-graph.md#skeletonfile--the-structure-of-one-file)). To edit, `read_symbol` / `read_file` |
 | `summarize` | Text down to roughly `max_tokens`, extractive by default so identifiers survive |
 
@@ -240,6 +240,13 @@ Most tools return **JSON**. Four do not:
 - `repo_map` and `skeleton` return text for the same reason: signatures laid
   out as code, with `[devctx]` lines that say what was cut.
 - `summarize` returns text.
+
+Pass `format: "compact"` on a call (or set the session default with
+`DEVCTX_MCP_FORMAT=compact`, `mcp.output: compact`, or `devctx mcp --format compact`)
+to get markdown instead of JSON: paths, line ranges, symbols, scores and short
+snippets, without the punctuation. JSON stays the default, so existing callers
+and tests keep working. `repo_map` and `skeleton` already answer text; `format:
+"json"` on `repo_map` returns the structured map.
 
 ### The list tools always answer with an object
 

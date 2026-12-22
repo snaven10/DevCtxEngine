@@ -871,3 +871,22 @@ fn repo_map_refuses_a_budget_of_zero() {
     );
     assert!(message.contains("budget"), "{message}");
 }
+
+/// `max_tokens` is the same budget as `budget`; 0 is refused the same way.
+#[test]
+fn repo_map_refuses_max_tokens_of_zero() {
+    let tmp = Tmp::new("repo_map_max_tokens");
+    let home = tmp.home();
+    let repo = tmp.repo("proj");
+    devctx(&home, &repo, &["projects", "add", ".", "--init"]);
+    let message = call_tool_error(
+        &home,
+        &repo,
+        "repo_map",
+        serde_json::json!({ "max_tokens": 0 }),
+    );
+    assert!(
+        message.contains("max_tokens") || message.contains("budget"),
+        "{message}"
+    );
+}

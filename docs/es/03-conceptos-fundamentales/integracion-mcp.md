@@ -173,7 +173,7 @@ manuales (`kill <pid>` y borrar el archivo).
 | `impact_analysis` | Llamadores transitivos (radio de impacto) y llamados, por profundidad, cada uno con `confidence` y `via`; por defecto solo llamadas high/medium, sin tests, sin llamados de librerías, 200 por dirección — lo que eso deja afuera se cuenta; las llamadas por una interfaz, clase abstracta o trait se siguen como `via: "dispatch"` (nunca `high`). `min_confidence`, `include_tests`, `include_external`, `max_nodes`, `dispatch` (ver [Grafo de símbolos](grafo-de-simbolos.md#impact_analysissímbolo--radio-de-impacto)) |
 | `detect_changes` | Diff de git (`base`, `target`, `staged`) cruzado con símbolos indexados, llamadores transitivos, tests afectados y un `risk`. Conviene llamarlo antes de correr tests o revisar un PR. CLI: `devctx detect-changes` |
 | `traverse` | Recorrer el grafo de símbolos salto a salto desde un símbolo: `kinds` (calls, instantiates, imports, inherits, implements, contains, references), `direction` in/out/both, `depth` 1-4; nodos con `sym` y las aristas que los alcanzaron, paginado (`limit`, `offset`, `next_offset`, `omitted`), con los filtros de `impact_analysis` (ver [Grafo de símbolos](grafo-de-simbolos.md#traversesímbolo--recorrer-el-grafo-por-tu-cuenta)) |
-| `repo_map` | Un mapa del repositorio para orientarse: las firmas (sin cuerpos) más relevantes para `focus_files`, `focus_symbols` o `query`, agrupadas por archivo, ordenadas por PageRank personalizado, dentro de `budget` tokens (1024); texto (ver [Grafo de símbolos](grafo-de-simbolos.md#repo_map--un-mapa-para-orientarse)) |
+| `repo_map` | Un mapa del repositorio para orientarse: las firmas (sin cuerpos) más relevantes para `focus_files`, `focus_symbols` o `query`, agrupadas por archivo, ordenadas por PageRank personalizado, dentro de `max_tokens` / `budget` tokens (1024); filtros opcionales `paths` y `language`; texto, o JSON con `format: "json"` (ver [Grafo de símbolos](grafo-de-simbolos.md#repo_map--un-mapa-para-orientarse)) |
 | `skeleton` | La estructura de un archivo para ubicar dónde está algo: sus símbolos con firma y `[l1-l2]`, anidados, sin cuerpos, los imports en una línea; dentro de `DEVCTX_MAX_OUTPUT_TOKENS`; texto (ver [Grafo de símbolos](grafo-de-simbolos.md#skeletonarchivo--la-estructura-de-un-archivo)). Para editar, `read_symbol` / `read_file` |
 | `summarize` | Texto reducido a ~`max_tokens`, extractivo por defecto para que sobrevivan los identificadores |
 
@@ -247,6 +247,13 @@ La mayoría devuelve **JSON**. Cuatro no:
 - `repo_map` y `skeleton` devuelven texto por la misma razón: firmas dispuestas
   como código, con líneas `[devctx]` que dicen qué se cortó.
 - `summarize` devuelve texto.
+
+Pasá `format: "compact"` en una llamada (o el default de sesión con
+`DEVCTX_MCP_FORMAT=compact`, `mcp.output: compact` o `devctx mcp --format compact`)
+para obtener markdown en vez de JSON: rutas, rangos de líneas, símbolos, scores y
+fragmentos cortos, sin la puntuación. JSON sigue siendo el default, así que los
+llamadores y tests existentes no cambian. `repo_map` y `skeleton` ya responden
+texto; `format: "json"` en `repo_map` devuelve el mapa estructurado.
 
 ### Las tools de listas siempre responden con un objeto
 

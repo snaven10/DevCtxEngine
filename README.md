@@ -12,12 +12,14 @@ indexing, hybrid search, an MCP server, an HTTP API and a TUI. See
 devctx init --name myproj
 devctx index                       # git diff → parse → chunk → embed → store
 devctx detect-changes              # git diff → changed symbols, affected tests, risk
+devctx repo-map --max-tokens 1024  # ranked signatures, within a token budget
 devctx search "connect to a database" --limit 5
 devctx search "expired token" --keyword
 devctx search "connect to a database" --hybrid --format json
 devctx remember "We chose Postgres for JSONB" --type decision --topic db-engine
 devctx recall "which database did we pick"
 devctx mcp                         # MCP server over stdio (for AI agents/editors)
+devctx mcp --format compact        # markdown tool answers (JSON remains the default)
 devctx mcp configure --client cursor --scope project   # register in an AI client
 devctx tui                         # terminal UI: search, call-graph, memories, projects
 devctx web                         # web dashboard: interactive call-graph + memories

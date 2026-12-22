@@ -8,6 +8,7 @@
 
 pub mod autosync;
 pub mod backend;
+pub mod format;
 pub mod jobs;
 pub mod lifecycle;
 pub mod repo_map;
@@ -68,6 +69,9 @@ struct SearchReq {
     /// demoted). An explicit `kind` wins over this.
     #[serde(default)]
     include_tests: Option<bool>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `read_file` tool.
@@ -85,6 +89,9 @@ struct ReadFileReq {
     /// 1-based last line to include (optional).
     #[serde(default)]
     end_line: Option<usize>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `index_repo` tool.
@@ -179,6 +186,9 @@ struct RecallReq {
     /// Only global memories contributed by this repository (see list_projects).
     #[serde(default)]
     repo: Option<String>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `search_project` tool.
@@ -204,6 +214,9 @@ struct SearchProjectReq {
     /// `false` drops test files (default true: they are only demoted).
     #[serde(default)]
     include_tests: Option<bool>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `list_projects` tool.
@@ -213,6 +226,9 @@ struct ListProjectsReq {
     /// Include deactivated projects (default false).
     #[serde(default)]
     include_inactive: Option<bool>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `use_project` tool.
@@ -274,6 +290,9 @@ struct TraverseReq {
     /// Skip this many nodes: the `next_offset` of the previous page.
     #[serde(default)]
     offset: Option<usize>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `impact_analysis` tool.
@@ -320,6 +339,9 @@ struct ImpactReq {
     /// "reason": "dispatch:false" | "min_confidence high"}`.
     #[serde(default)]
     dispatch: Option<bool>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `detect_changes` tool.
@@ -344,6 +366,9 @@ struct DetectChangesReq {
     /// Include untracked files (default true in work-tree mode).
     #[serde(default)]
     include_untracked: Option<bool>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `plan_status` tool.
@@ -365,6 +390,9 @@ struct PlanStatusReq {
     /// Skip this many plans (the `next_offset` of the previous page).
     #[serde(default)]
     offset: Option<usize>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `memory_context` tool.
@@ -377,6 +405,9 @@ struct MemoryContextReq {
     /// Maximum memories to return (default 20).
     #[serde(default)]
     limit: Option<usize>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `read_symbol` tool.
@@ -393,6 +424,9 @@ struct ReadSymbolReq {
     /// than once across a repository.
     #[serde(default)]
     limit: Option<usize>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `repo_map` tool (PLAN-009 TASK-011, DD-14).
@@ -403,8 +437,12 @@ struct RepoMapReq {
     #[serde(default)]
     project: Option<String>,
     /// Tokens the map may take (default 1024; at least 256 is used).
+    /// Alias of `max_tokens`; `max_tokens` wins when both are set.
     #[serde(default)]
     budget: Option<usize>,
+    /// Tokens the map may take. Same meaning as `budget`.
+    #[serde(default)]
+    max_tokens: Option<usize>,
     /// Files you have open or are editing (repo-relative paths, or their
     /// tail): what they use ranks first. They are not listed themselves.
     #[serde(default)]
@@ -417,6 +455,16 @@ struct RepoMapReq {
     /// Type.member) count as focus symbols, and so does a one-word query.
     #[serde(default)]
     query: Option<String>,
+    /// Keep only files under these path prefixes.
+    #[serde(default)]
+    paths: Option<Vec<String>>,
+    /// Keep only files of this language (`rust`, `python`, `java`, …).
+    #[serde(default)]
+    language: Option<String>,
+    /// `"text"` / `"compact"` (default, the map) or `"json"` (structured
+    /// files, symbols and budget metadata).
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `skeleton` tool (PLAN-009 TASK-014, DD-17).
@@ -429,6 +477,9 @@ struct SkeletonReq {
     /// The file: a repo-relative path (or absolute inside the repository),
     /// as read_file takes it.
     file: String,
+    /// Output format: `"json"` or `"compact"` (native text is already compact).
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `build_context` tool.
@@ -491,6 +542,9 @@ struct MemoriesBySymbolReq {
     /// Return each memory's whole content (default: cut to 600 characters).
     #[serde(default)]
     full: Option<bool>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `memories_by_file` tool.
@@ -511,6 +565,9 @@ struct MemoriesByFileReq {
     /// Return each memory's whole content (default: cut to 600 characters).
     #[serde(default)]
     full: Option<bool>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `memory_forget` tool.
@@ -562,6 +619,9 @@ struct ReferencesReq {
     /// `via`.
     #[serde(default)]
     kinds: Option<Vec<String>>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `search_routes` tool.
@@ -583,6 +643,9 @@ struct SearchRoutesReq {
     /// Skip this many routes (the `next_offset` of the previous page).
     #[serde(default)]
     offset: Option<usize>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `routes_for_handler` tool.
@@ -594,6 +657,9 @@ struct RoutesForHandlerReq {
     project: Option<String>,
     /// The handler symbol (`Class.method` or `method`).
     handler: String,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
 }
 
 /// Parameters for the `summarize` tool.
@@ -980,6 +1046,11 @@ impl DevctxServer {
         }
     }
 
+    /// Apply `format` (`json` default, `compact` markdown) to a tool answer.
+    fn emit(tool: &str, format: Option<&str>, out: String) -> Result<String, ErrorData> {
+        format::emit(tool, format, out).map_err(|e| ErrorData::invalid_params(e, None))
+    }
+
     /// How the binding describes itself to `list_projects`.
     ///
     /// `null` used to mean both "unbound" and, after the descent, would have
@@ -1003,7 +1074,7 @@ impl DevctxServer {
     #[tool(
         description = "Search the indexed repository — mode \"vector\" (semantic, \
         default), \"keyword\" (BM25), or \"hybrid\" (RRF fusion). Returns ranked \
-        chunks (file, lines, symbol, text) as JSON."
+        chunks (file, lines, symbol, text) as JSON. Pass format: \"compact\" for markdown."
     )]
     async fn search(&self, Parameters(req): Parameters<SearchReq>) -> Result<String, ErrorData> {
         if let Err(e) = state::validate_search_query(&req.query) {
@@ -1020,11 +1091,12 @@ impl DevctxServer {
                 let (query, limit) = (req.query.clone(), req.limit.unwrap_or(10));
                 let (language, mode) = (req.language.clone(), req.mode.clone());
                 let only = req.projects.clone();
+                let format = req.format.clone();
                 let sel = devctx_search::KindSel {
                     kind: req.kind.clone(),
                     include_tests: req.include_tests,
                 };
-                return run_blocking(move || {
+                let out = run_blocking(move || {
                     state::do_search_group(
                         &members,
                         &query,
@@ -1035,9 +1107,11 @@ impl DevctxServer {
                         &sel,
                     )
                 })
-                .await;
+                .await?;
+                return Self::emit("search", format.as_deref(), out);
             }
         }
+        let format = req.format.clone();
         let (backend, resolved) = self.backend_for(req.project.as_deref())?;
         let sel = devctx_search::KindSel {
             kind: req.kind.clone(),
@@ -1055,7 +1129,7 @@ impl DevctxServer {
         })
         .await
         {
-            Ok(out) => Ok(Self::annotate(out, resolved)),
+            Ok(out) => Self::emit("search", format.as_deref(), Self::annotate(out, resolved)),
             Err(e) if state::is_validation_error(&e.message) => {
                 Err(ErrorData::invalid_params(e.message, None))
             }
@@ -1074,10 +1148,12 @@ impl DevctxServer {
             .project
             .clone()
             .or_else(|| Some(req.path.as_str().to_string()));
+        let format = req.format.clone();
         let (backend, resolved) = self.backend_for(hint.as_deref())?;
-        run_blocking(move || backend.read_file(&req.path, req.start_line, req.end_line))
+        let out = run_blocking(move || backend.read_file(&req.path, req.start_line, req.end_line))
             .await
-            .map(|out| Self::annotate(out, resolved))
+            .map(|out| Self::annotate(out, resolved))?;
+        Self::emit("read_file", format.as_deref(), out)
     }
 
     /// Index (or reindex) the repository.
@@ -1170,7 +1246,8 @@ impl DevctxServer {
     async fn index_status(&self) -> Result<String, ErrorData> {
         let backend = self.bound()?;
         let out = run_blocking(move || backend.index_status()).await?;
-        Ok(Self::note(out, "mcp", self.mcp_info().await))
+        let out = Self::note(out, "mcp", self.mcp_info().await);
+        Self::emit("index_status", None, out)
     }
 
     /// Save a memory (decision, insight, note) for later recall.
@@ -1320,10 +1397,12 @@ impl DevctxServer {
             if req.scope.as_deref() == Some("local") {
                 self.bound()?;
             }
-            return run_blocking(move || {
+            let format = req.format.clone();
+            let out = run_blocking(move || {
                 state::do_recall_global(&req.query, req.limit.unwrap_or(5), req.repo.as_deref())
             })
-            .await;
+            .await?;
+            return Self::emit("recall", format.as_deref(), out);
         };
         // Bound to a group, "what do we know" spans the product: the shared
         // tier plus every member's own memories. Answering from one member's
@@ -1332,12 +1411,15 @@ impl DevctxServer {
             let (query, limit) = (req.query.clone(), req.limit.unwrap_or(5));
             let scope = req.scope.clone().unwrap_or_else(|| "all".to_string());
             let repo = req.repo.clone();
-            return run_blocking(move || {
+            let format = req.format.clone();
+            let out = run_blocking(move || {
                 state::do_recall_group(&members, &query, limit, &scope, repo.as_deref())
             })
-            .await;
+            .await?;
+            return Self::emit("recall", format.as_deref(), out);
         }
-        run_blocking(move || {
+        let format = req.format.clone();
+        let out = run_blocking(move || {
             backend.recall(
                 &req.query,
                 req.limit.unwrap_or(5),
@@ -1345,7 +1427,8 @@ impl DevctxServer {
                 req.repo.as_deref(),
             )
         })
-        .await
+        .await?;
+        Self::emit("recall", format.as_deref(), out)
     }
 
     /// Search a different project's code.
@@ -1369,6 +1452,7 @@ impl DevctxServer {
         if let Err(e) = state::parse_mode(req.mode.as_deref()) {
             return Err(ErrorData::invalid_params(e, None));
         }
+        let format = req.format.clone();
         let Some(backend) = self.maybe_bound() else {
             return match run_blocking(move || {
                 state::do_search_project(
@@ -1382,14 +1466,14 @@ impl DevctxServer {
             })
             .await
             {
-                Ok(out) => Ok(out),
+                Ok(out) => Self::emit("search_project", format.as_deref(), out),
                 Err(e) if state::is_validation_error(&e.message) => {
                     Err(ErrorData::invalid_params(e.message, None))
                 }
                 Err(e) => Err(e),
             };
         };
-        run_blocking(move || {
+        let out = run_blocking(move || {
             backend.search_project(
                 &req.project,
                 &req.query,
@@ -1399,7 +1483,8 @@ impl DevctxServer {
                 &sel,
             )
         })
-        .await
+        .await?;
+        Self::emit("search_project", format.as_deref(), out)
     }
 
     /// Every project DevCtxEngine knows about.
@@ -1424,7 +1509,8 @@ impl DevctxServer {
         // `bound: null` used to mean "no project". With group bindings it would
         // also mean "a whole product", and an agent must be able to tell those
         // apart before deciding whether it needs to call `use_project` at all.
-        Ok(Self::note(out, "binding", binding))
+        let out = Self::note(out, "binding", binding);
+        Self::emit("list_projects", req.format.as_deref(), out)
     }
 
     /// Bind this session to a registered project.
@@ -1492,9 +1578,11 @@ impl DevctxServer {
             max_nodes: req.max_nodes,
             dispatch: req.dispatch,
         };
-        run_blocking(move || backend.impact(&req.symbol, req.depth.unwrap_or(3), &q))
+        let format = req.format.clone();
+        let out = run_blocking(move || backend.impact(&req.symbol, req.depth.unwrap_or(3), &q))
             .await
-            .map(|out| Self::annotate(out, resolved))
+            .map(|out| Self::annotate(out, resolved))?;
+        Self::emit("impact_analysis", format.as_deref(), out)
     }
 
     /// Git diff → changed symbols, blast radius, affected tests, and risk.
@@ -1521,9 +1609,14 @@ impl DevctxServer {
         };
         q.validate()
             .map_err(|e| ErrorData::invalid_params(e, None))?;
+        let format = req.format.clone();
         let (backend, resolved) = self.backend_for(req.project.as_deref())?;
         match run_blocking(move || backend.detect_changes(&q)).await {
-            Ok(out) => Ok(Self::annotate(out, resolved)),
+            Ok(out) => Self::emit(
+                "detect_changes",
+                format.as_deref(),
+                Self::annotate(out, resolved),
+            ),
             Err(e) if state::is_validation_error(&e.message) => {
                 Err(ErrorData::invalid_params(e.message, None))
             }
@@ -1580,34 +1673,42 @@ impl DevctxServer {
         // A bad parameter is the caller's, said before a server is reached.
         q.options()
             .map_err(|e| ErrorData::invalid_params(e, None))?;
+        let format = req.format.clone();
         let (backend, resolved) = self.backend_for(req.project.as_deref())?;
-        run_blocking(move || backend.traverse(&q))
+        let out = run_blocking(move || backend.traverse(&q))
             .await
-            .map(|out| Self::annotate(out, resolved))
+            .map(|out| Self::annotate(out, resolved))?;
+        Self::emit("traverse", format.as_deref(), out)
     }
 
     /// A map of the repository for orientation.
     #[tool(
         description = "Map of the repository, to orient yourself: the signatures (no bodies) of \
         the symbols most relevant to your focus, grouped by file, ranked by PageRank \
-        personalized to that focus, within `budget` tokens (default 1024). Give a focus: \
+        personalized to that focus, within `max_tokens` / `budget` tokens (default 1024). Give a focus: \
         `focus_files` (files you have open or are editing: what they use ranks first; they \
         are not listed themselves), `focus_symbols` (names of the task: bare, Type.member or \
         file::name) and/or `query` (the task in words: its identifiers count). Without one it \
         is the globally central code, which on a large repository says little. Test code and \
         libraries never appear. Use it at the start of a task to know where things are; to \
         read code use read_symbol / read_file; for one symbol's neighbours, traverse. \
+        Optional `paths` and `language` keep only matching files. \
         Returns text: per file its path and `│`-prefixed signatures under their containers, \
         `⋮` when a file has more, and closing `[devctx]` lines that say what the focus \
-        matched and how many symbols did not fit. Needs an index made by 0.10 (else: devctx \
+        matched and how many symbols did not fit. `format: \"json\"` returns structured \
+        files, symbols and budget metadata. Needs an index made by 0.10 (else: devctx \
         index --full)."
     )]
     async fn repo_map(&self, Parameters(req): Parameters<RepoMapReq>) -> Result<String, ErrorData> {
         let q = repo_map::RepoMapQuery {
             budget: req.budget,
+            max_tokens: req.max_tokens,
             focus_files: req.focus_files.unwrap_or_default(),
             focus_symbols: req.focus_symbols.unwrap_or_default(),
             query: req.query,
+            paths: req.paths.unwrap_or_default(),
+            language: req.language,
+            format: req.format,
             label: None,
         };
         // A bad parameter is the caller's, said before a server is reached.
@@ -1650,11 +1751,13 @@ impl DevctxServer {
         let (backend, resolved) = self.backend_for(hint.as_deref())?;
         // Which repository answered is part of the answer, a line inside
         // the budget (as repo_map).
+        let format = req.format.clone();
         let q = skeleton::SkeletonQuery {
             label: resolved.map(|p| format!("[devctx] skeleton from {p}")),
             ..q
         };
-        run_blocking(move || backend.skeleton(&q)).await
+        let out = run_blocking(move || backend.skeleton(&q)).await?;
+        Self::emit("skeleton", format.as_deref(), out)
     }
 
     /// Progress on the plans under `plans/` (markdown, source of truth).
@@ -1673,18 +1776,21 @@ impl DevctxServer {
         if req.project.is_none() {
             if let Some(root) = self.workspace_plans_root() {
                 let plan = req.plan.clone();
+                let format = req.format.clone();
                 let opts = plan_opts(&req);
-                return run_blocking(move || {
-                    state::plan_status_budgeted(&root, plan.as_deref(), opts)
-                })
-                .await;
+                let out =
+                    run_blocking(move || state::plan_status_budgeted(&root, plan.as_deref(), opts))
+                        .await?;
+                return Self::emit("plan_status", format.as_deref(), out);
             }
         }
         let (backend, resolved) = self.backend_for(req.project.as_deref())?;
+        let format = req.format.clone();
         let opts = plan_opts(&req);
-        run_blocking(move || backend.plan_status(req.plan.as_deref(), opts))
+        let out = run_blocking(move || backend.plan_status(req.plan.as_deref(), opts))
             .await
-            .map(|out| Self::annotate(out, resolved))
+            .map(|out| Self::annotate(out, resolved))?;
+        Self::emit("plan_status", format.as_deref(), out)
     }
 
     /// The most recent memories, with no query.
@@ -1698,13 +1804,15 @@ impl DevctxServer {
         Parameters(req): Parameters<MemoryContextReq>,
     ) -> Result<String, ErrorData> {
         let backend = self.bound()?;
-        run_blocking(move || {
+        let format = req.format.clone();
+        let out = run_blocking(move || {
             backend.memory_context(
                 req.scope.as_deref().unwrap_or("all"),
                 req.limit.unwrap_or(20),
             )
         })
-        .await
+        .await?;
+        Self::emit("memory_context", format.as_deref(), out)
     }
 
     /// A symbol's definition and code.
@@ -1718,9 +1826,11 @@ impl DevctxServer {
         Parameters(req): Parameters<ReadSymbolReq>,
     ) -> Result<String, ErrorData> {
         let (backend, resolved) = self.backend_for(req.project.as_deref())?;
-        run_blocking(move || backend.read_symbol(&req.name, req.limit.unwrap_or(5)))
+        let format = req.format.clone();
+        let out = run_blocking(move || backend.read_symbol(&req.name, req.limit.unwrap_or(5)))
             .await
-            .map(|out| Self::annotate(out, resolved))
+            .map(|out| Self::annotate(out, resolved))?;
+        Self::emit("read_symbol", format.as_deref(), out)
     }
 
     /// One budgeted brief assembled for a question.
@@ -1773,9 +1883,11 @@ impl DevctxServer {
     ) -> Result<String, ErrorData> {
         let (backend, resolved) = self.backend_for(req.project.as_deref())?;
         let opts = memories_opts(req.limit, req.offset, req.full);
-        run_blocking(move || backend.memories_by_symbol(&req.symbol, opts))
+        let format = req.format.clone();
+        let out = run_blocking(move || backend.memories_by_symbol(&req.symbol, opts))
             .await
-            .map(|out| Self::annotate(out, resolved))
+            .map(|out| Self::annotate(out, resolved))?;
+        Self::emit("memories_by_symbol", format.as_deref(), out)
     }
 
     /// Memories recorded about a file.
@@ -1789,9 +1901,11 @@ impl DevctxServer {
     ) -> Result<String, ErrorData> {
         let (backend, resolved) = self.backend_for(req.project.as_deref())?;
         let opts = memories_opts(req.limit, req.offset, req.full);
-        run_blocking(move || backend.memories_by_file(&req.file, opts))
+        let format = req.format.clone();
+        let out = run_blocking(move || backend.memories_by_file(&req.file, opts))
             .await
-            .map(|out| Self::annotate(out, resolved))
+            .map(|out| Self::annotate(out, resolved))?;
+        Self::emit("memories_by_file", format.as_deref(), out)
     }
 
     /// Delete one memory for good.
@@ -1846,12 +1960,14 @@ impl DevctxServer {
         Parameters(req): Parameters<ReferencesReq>,
     ) -> Result<String, ErrorData> {
         let (backend, resolved) = self.backend_for(req.project.as_deref())?;
-        run_blocking(move || {
+        let format = req.format.clone();
+        let out = run_blocking(move || {
             let kinds = req.kinds.as_ref().map(|k| k.join(","));
             backend.references(&req.symbol, req.min_confidence.as_deref(), kinds.as_deref())
         })
         .await
-        .map(|out| Self::annotate(out, resolved))
+        .map(|out| Self::annotate(out, resolved))?;
+        Self::emit("get_references", format.as_deref(), out)
     }
 
     /// Find HTTP routes (framework-aware) by method and/or path.
@@ -1865,9 +1981,11 @@ impl DevctxServer {
     ) -> Result<String, ErrorData> {
         let (backend, resolved) = self.backend_for(req.project.as_deref())?;
         let page = state::Page::new(req.limit, req.offset);
-        run_blocking(move || backend.search_routes(req.method, req.path, page))
+        let format = req.format.clone();
+        let out = run_blocking(move || backend.search_routes(req.method, req.path, page))
             .await
-            .map(|out| Self::annotate(out, resolved))
+            .map(|out| Self::annotate(out, resolved))?;
+        Self::emit("search_routes", format.as_deref(), out)
     }
 
     /// Reverse lookup: which routes a handler serves.
@@ -1877,9 +1995,11 @@ impl DevctxServer {
         Parameters(req): Parameters<RoutesForHandlerReq>,
     ) -> Result<String, ErrorData> {
         let (backend, resolved) = self.backend_for(req.project.as_deref())?;
-        run_blocking(move || backend.routes_for_handler(&req.handler))
+        let format = req.format.clone();
+        let out = run_blocking(move || backend.routes_for_handler(&req.handler))
             .await
-            .map(|out| Self::annotate(out, resolved))
+            .map(|out| Self::annotate(out, resolved))?;
+        Self::emit("routes_for_handler", format.as_deref(), out)
     }
 
     /// Summarize text (extractive by default; query-focusable).

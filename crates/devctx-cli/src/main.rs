@@ -155,6 +155,9 @@ enum Command {
         /// Project root for the server (defaults to discovery from the cwd).
         #[arg(long)]
         project: Option<PathBuf>,
+        /// Default MCP tool output: `json` (default) or `compact`.
+        #[arg(long)]
+        format: Option<String>,
         #[command(subcommand)]
         action: Option<McpAction>,
     },
@@ -355,10 +358,15 @@ enum Command {
     },
     /// A map of the repository for orientation: the signatures of the symbols
     /// most relevant to a focus, grouped by file, within a token budget.
+    #[command(alias = "repo-map")]
     Map {
         /// Tokens the map may take (default 1024; at least 256 is used).
+        /// Alias of `--max-tokens`; `--max-tokens` wins when both are set.
         #[arg(long)]
         budget: Option<usize>,
+        /// Tokens the map may take. Same meaning as `--budget`.
+        #[arg(long)]
+        max_tokens: Option<usize>,
         /// Files you have open or are editing (repeatable, or comma-separated):
         /// what they use ranks first; they are not listed themselves.
         #[arg(long, value_delimiter = ',')]
@@ -369,6 +377,15 @@ enum Command {
         /// The task in words: its identifiers count as focus symbols.
         #[arg(long)]
         query: Option<String>,
+        /// Keep only files under these path prefixes (repeatable or comma-separated).
+        #[arg(long, value_delimiter = ',')]
+        paths: Vec<String>,
+        /// Keep only files of this language (`rust`, `python`, `java`, …).
+        #[arg(long)]
+        language: Option<String>,
+        /// `text` (default) or `json` (structured files, symbols, budget metadata).
+        #[arg(long)]
+        format: Option<String>,
     },
     /// The structure of one file, to locate where something is: its symbols
     /// with signatures and line ranges, nested, without bodies.
@@ -684,8 +701,12 @@ fn main() -> Result<()> {
                 include_tests: no_tests.then_some(false),
             },
         ),
-        Command::Mcp { project, action } => match action {
-            None => cmd_mcp(project),
+        Command::Mcp {
+            project,
+            format,
+            action,
+        } => match action {
+            None => cmd_mcp(project, format),
             Some(McpAction::Configure {
                 client,
                 scope,
@@ -823,14 +844,22 @@ fn main() -> Result<()> {
         ),
         Command::Map {
             budget,
+            max_tokens,
             focus,
             symbols,
             query,
+            paths,
+            language,
+            format,
         } => cmd_map(devctx_mcp::repo_map::RepoMapQuery {
             budget,
+            max_tokens,
             focus_files: focus,
             focus_symbols: symbols,
             query,
+            paths,
+            language,
+            format,
             label: None,
         }),
         Command::Skeleton { file } => cmd_skeleton(file),
@@ -1859,7 +1888,15 @@ fn open_browser(url: &str) {
 }
 
 /// `devctx mcp` — run the MCP server over stdio.
-fn cmd_mcp(project: Option<PathBuf>) -> Result<()> {
+fn cmd_mcp(project: Option<PathBuf>, format: Option<String>) -> Result<()> {
+    if let Some(fmt) = format.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        match fmt.to_ascii_lowercase().as_str() {
+            "json" | "compact" | "markdown" | "md" | "text" => {
+                std::env::set_var("DEVCTX_MCP_FORMAT", fmt);
+            }
+            other => bail!("--format must be json or compact, not {other}"),
+        }
+    }
     // Checked once, off the startup path: this used to run inline, right here,
     // before the server ever started serving — a network round-trip (up to the
     // 4s timeout in `update_check::fetch_latest`) sitting directly on top of
@@ -1896,6 +1933,15 @@ fn cmd_mcp(project: Option<PathBuf>) -> Result<()> {
         Some(cfg) => Some(cfg),
         None => load_project().ok(),
     };
+
+    if std::env::var_os("DEVCTX_MCP_FORMAT").is_none() {
+        if let Some(cfg) = cfg.as_ref() {
+            let fmt = cfg.mcp.output_format();
+            if !fmt.eq_ignore_ascii_case("json") {
+                std::env::set_var("DEVCTX_MCP_FORMAT", fmt);
+            }
+        }
+    }
 
     let binding = match cfg {
         Some(cfg) => devctx_mcp::Binding::Project(std::sync::Arc::new(mcp_backend(cfg))),
@@ -3997,6 +4043,7 @@ fn cmd_init(
         search: base.search,
         reranking: defaults.reranking,
         summarization: answers.summarization.clone().unwrap_or(base.summarization),
+        mcp: base.mcp,
     };
 
     devctx_central::write_project_config(&cfg_path, &cfg)

@@ -6,6 +6,17 @@ is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 
 ## 0.10.0 — unreleased
 
+### Compact MCP output and token-budgeted `repo_map`
+
+- MCP tools keep JSON as the default. Pass `format: "compact"` on a call, set
+  `DEVCTX_MCP_FORMAT=compact`, `mcp.output: compact` in `.devctx/config.yaml`,
+  or start the server with `devctx mcp --format compact`, to get markdown/text
+  that keeps paths, line ranges, symbols, scores and short snippets.
+- `repo_map` accepts `max_tokens` (alias of `budget`), optional `paths` and
+  `language` filters, and `format: "json"` for structured files, symbols and
+  budget metadata. The map never exceeds the token budget (characters / 4).
+  CLI: `devctx repo-map` (alias of `devctx map`) with `--max-tokens`.
+
 ### Indexing jobs and MCP auto-sync
 
 - `index_repo` and `POST /index` can run asynchronously (`wait: false` /

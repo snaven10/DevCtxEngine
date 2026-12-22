@@ -63,6 +63,7 @@ Easy to miss:
                     members, type uses (--kinds, --dir in|out|both, --depth).
   map               A map of the repo to orient yourself: the signatures that
                     matter for a focus (--focus file, --symbol, --query), ~1k tokens.
+                    Alias: repo-map. Budget: --max-tokens.
   skeleton <file>   A file's symbols with signatures and line ranges, no bodies:
                     to locate; to edit, symbol / read_file.
   context <query>   One budgeted brief: what is already known, the code that
@@ -91,6 +92,7 @@ Fáciles de pasar por alto:
                     imports, jerarquía, miembros, usos de tipo (--kinds, --dir, --depth).
   map               Un mapa del repo para orientarse: las firmas que importan
                     para un foco (--focus archivo, --symbol, --query), ~1k tokens.
+                    Alias: repo-map. Presupuesto: --max-tokens.
   skeleton <archivo> Los símbolos de un archivo con firma y líneas, sin cuerpos:
                     para ubicar; para editar, symbol / read_file.
   context <query>   Un brief con presupuesto: lo que ya se sabe, el código que

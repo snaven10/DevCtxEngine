@@ -1336,22 +1336,31 @@ async fn traverse(
 #[derive(Debug, Default, serde::Deserialize)]
 struct RepoMapParams {
     budget: Option<usize>,
+    max_tokens: Option<usize>,
     focus_files: Option<String>,
     focus_symbols: Option<String>,
     query: Option<String>,
+    paths: Option<String>,
+    language: Option<String>,
+    format: Option<String>,
     label: Option<String>,
 }
 
 /// `GET /repo-map` (PLAN-009 TASK-011): the `repo_map` tool, its parameters
-/// in the query string (`budget`, `focus_files` and `focus_symbols`
-/// comma-separated, `query`). The map is text. A bad parameter is a 400; an
+/// in the query string (`budget` / `max_tokens`, `focus_files` and
+/// `focus_symbols` comma-separated, `query`, `paths`, `language`, `format`).
+/// The map is text unless `format=json`. A bad parameter is a 400; an
 /// old index is refused as every tool error (a 500 with `error`).
 async fn repo_map(State(api): State<Api>, Query(p): Query<RepoMapParams>) -> Response {
-    let q = devctx_mcp::repo_map::RepoMapQuery::from_params(
+    let q = devctx_mcp::repo_map::RepoMapQuery::from_params_ex(
         p.budget,
+        p.max_tokens,
         p.focus_files.as_deref(),
         p.focus_symbols.as_deref(),
         p.query,
+        p.paths.as_deref(),
+        p.language,
+        p.format,
         p.label,
     );
     if let Err(e) = q.validate() {
@@ -1832,7 +1841,7 @@ mod tests {
         let state = Arc::new(AppState::build(test_cfg(&dir)).expect("build test AppState"));
         let app = router(Api { state, token: None });
         let req = Request::builder()
-            .uri("/repo-map?budget=0&focus_files=a.rs,b.rs&query=why")
+            .uri("/repo-map?max_tokens=0&focus_files=a.rs,b.rs&query=why")
             .body(Body::empty())
             .unwrap();
         let resp = app.clone().oneshot(req).await.unwrap();
@@ -1841,7 +1850,10 @@ mod tests {
             .await
             .unwrap();
         let text = String::from_utf8_lossy(&body);
-        assert!(text.contains("budget"), "{text}");
+        assert!(
+            text.contains("max_tokens") || text.contains("budget"),
+            "{text}"
+        );
         let req = Request::builder()
             .uri("/repo-map?budget=512&focus_symbols=Store.open")
             .body(Body::empty())
