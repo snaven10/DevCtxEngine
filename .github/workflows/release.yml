@@ -41,6 +41,13 @@ jobs:
 
   build:
     needs: gate
+    # Hosted macOS runners have sat in queue until GitHub cancelled the leg
+    # (`runner_id: 0`, no steps). Linux and Windows still have to finish, so
+    # the matrix does not fail-fast, and a macOS *failure* does not fail the
+    # workflow. A queue cancellation is not a failure — `continue-on-error`
+    # does not apply to it — so `publish` also overrides the default
+    # `success()` check and treats the macOS artifact as best-effort.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -107,18 +114,56 @@ jobs:
             dist/*.zip*
 
   publish:
-    needs: build
+    needs: [gate, build]
+    # Default `success()` skips this job whenever any `build` leg is cancelled
+    # or fails. macOS is best-effort: GitHub has cancelled that leg while it
+    # was still queued. Gate stays a hard prerequisite. Linux and Windows are
+    # required by the artifact check below; whatever else landed in `dist/`
+    # (the macOS tarball, when that leg succeeded) is published with them.
+    if: ${{ !cancelled() && needs.gate.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # `name` omitted: download every artifact this run produced. A missing
+      # macOS artifact is not an error — only the Linux and Windows archives
+      # are required, and the next step refuses to publish without them.
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: Require Linux and Windows artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            dist/devctx-x86_64-unknown-linux-gnu.tar.gz
+            dist/devctx-x86_64-unknown-linux-gnu.tar.gz.sha256
+            dist/devctx-x86_64-pc-windows-msvc.zip
+            dist/devctx-x86_64-pc-windows-msvc.zip.sha256
+          )
+          missing=0
+          for f in "${required[@]}"; do
+            if [ ! -f "$f" ]; then
+              echo "::error::required artifact missing: $f"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "dist/ contains:"
+            ls -la dist || true
+            exit 1
+          fi
+          if [ -f dist/devctx-aarch64-apple-darwin.tar.gz ]; then
+            echo "macOS artifact present; publishing all three platforms"
+          else
+            echo "::warning::macOS artifact missing; publishing Linux and Windows only"
+          fi
+          ls -la dist
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          fail_on_unmatched_files: true
           generate_release_notes: true
           body: |
             Install — macOS / Linux:
