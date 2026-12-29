@@ -1164,6 +1164,7 @@ dependencies = [
  "devctx-embed",
  "devctx-index",
  "devctx-memory",
+ "devctx-parse",
  "devctx-rerank",
  "devctx-search",
  "devctx-store",

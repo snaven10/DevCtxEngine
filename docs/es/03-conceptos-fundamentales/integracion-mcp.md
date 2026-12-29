@@ -160,7 +160,7 @@ manuales (`kill <pid>` y borrar el archivo).
 
 ## Las herramientas
 
-28 herramientas, agrupadas por lo que responden.
+29 herramientas, agrupadas por lo que responden.
 
 ### Código
 
@@ -175,6 +175,7 @@ manuales (`kill <pid>` y borrar el archivo).
 | `traverse` | Recorrer el grafo de símbolos salto a salto desde un símbolo: `kinds` (calls, instantiates, imports, inherits, implements, contains, references), `direction` in/out/both, `depth` 1-4; nodos con `sym` y las aristas que los alcanzaron, paginado (`limit`, `offset`, `next_offset`, `omitted`), con los filtros de `impact_analysis` (ver [Grafo de símbolos](grafo-de-simbolos.md#traversesímbolo--recorrer-el-grafo-por-tu-cuenta)) |
 | `repo_map` | Un mapa del repositorio para orientarse: las firmas (sin cuerpos) más relevantes para `focus_files`, `focus_symbols` o `query`, agrupadas por archivo, ordenadas por PageRank personalizado, dentro de `max_tokens` / `budget` tokens (1024); filtros opcionales `paths` y `language`; texto, o JSON con `format: "json"` (ver [Grafo de símbolos](grafo-de-simbolos.md#repo_map--un-mapa-para-orientarse)) |
 | `skeleton` | La estructura de un archivo para ubicar dónde está algo: sus símbolos con firma y `[l1-l2]`, anidados, sin cuerpos, los imports en una línea; dentro de `DEVCTX_MAX_OUTPUT_TOKENS`; texto (ver [Grafo de símbolos](grafo-de-simbolos.md#skeletonarchivo--la-estructura-de-un-archivo)). Para editar, `read_symbol` / `read_file` |
+| `compress` | Vista solo de firmas de un repo, ruta o glob: tipos, funciones, métodos, ítems exportados, primera línea del docstring; cuerpos `…`. Parseo tree-sitter del árbol de trabajo, reglas de ignore y el sandbox de `read_file`. `max_tokens` / `budget` (1024); rankeado como `repo_map` cuando el grafo está al día. Texto, markdown o JSON (ver [Grafo de símbolos](grafo-de-simbolos.md#compress--firmas-de-un-repo-ruta-o-glob)) |
 | `summarize` | Texto reducido a ~`max_tokens`, extractivo por defecto para que sobrevivan los identificadores |
 
 La distinción entre `search` y `read_symbol` conviene interiorizarla:

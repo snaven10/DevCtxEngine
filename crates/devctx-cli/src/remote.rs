@@ -1375,6 +1375,29 @@ impl Remote {
         })
     }
 
+    /// `GET /compress`; a server older than the tool answers 404 (405).
+    pub fn compress(&self, q: &devctx_mcp::compress::CompressQuery) -> Result<String> {
+        let path = devctx_mcp::backend::compress_path(q);
+        let missing = std::cell::Cell::new(false);
+        self.send(|r| {
+            let res = r
+                .auth(r.agent().get(&format!("{}{path}", r.base)))
+                .call()
+                .map_err(Box::new);
+            if let Err(e) = &res {
+                missing.set(matches!(&**e, ureq::Error::Status(404 | 405, _)));
+            }
+            res
+        })
+        .map_err(|e| {
+            if missing.get() {
+                anyhow::anyhow!(devctx_mcp::backend::COMPRESS_OLD_SERVER)
+            } else {
+                e
+            }
+        })
+    }
+
     /// `GET /skeleton`; a server older than the tool answers 404 (405), read
     /// from the status code, and is told as such. The skeleton is text.
     pub fn skeleton(&self, q: &devctx_mcp::skeleton::SkeletonQuery) -> Result<String> {

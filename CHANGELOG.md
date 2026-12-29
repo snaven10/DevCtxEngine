@@ -4,6 +4,17 @@ Notable changes per release. Dates are tag dates. The plan behind 0.8.3 – 0.9.
 is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 `plans/PLAN-009-grafo-estatico-y-contexto/`.
 
+## Unreleased
+
+### Compressed skeleton (`compress`)
+
+- New tool `compress` (CLI `devctx compress`, MCP `compress`, `GET /compress`):
+  signatures-only view of a repository, path or glob. Tree-sitter parse of the
+  work tree, bodies replaced by `…`, docstring first lines kept. Honours ignore
+  rules and the `read_file` sandbox. Token budget (`max_tokens` / `budget`,
+  default 1024) and compact/markdown/JSON output. When the symbol graph is
+  current, files are ranked with the same PageRank as `repo_map`.
+
 ## 0.11.0 — 2026-12-22
 
 Fixes and agent-facing tools on top of 0.10.0: sandboxing and offline

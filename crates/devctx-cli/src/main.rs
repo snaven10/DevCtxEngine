@@ -393,6 +393,37 @@ enum Command {
         /// The file: relative to the working directory (or absolute).
         file: String,
     },
+    /// Signatures-only view of the repository, a folder, a file or a glob:
+    /// bodies elided, ranked when the symbol graph is current.
+    Compress {
+        /// A file, directory, or glob (`src/**/*.rs`). Omit for the whole repository.
+        path: Option<String>,
+        /// Extra glob filter (`**/*.rs`).
+        #[arg(long)]
+        glob: Option<String>,
+        /// Tokens the skeleton may take (default 1024; at least 256 is used).
+        /// Alias of `--max-tokens`; `--max-tokens` wins when both are set.
+        #[arg(long)]
+        budget: Option<usize>,
+        /// Tokens the skeleton may take. Same meaning as `--budget`.
+        #[arg(long)]
+        max_tokens: Option<usize>,
+        /// Keep only files of this language (`rust`, `python`, `java`, …).
+        #[arg(long)]
+        language: Option<String>,
+        /// Files you have open (repeatable, or comma-separated): they rank first.
+        #[arg(long, value_delimiter = ',')]
+        focus: Vec<String>,
+        /// Symbols the task is about (repeatable, or comma-separated).
+        #[arg(long = "symbol", value_delimiter = ',')]
+        symbols: Vec<String>,
+        /// The task in words: its identifiers count as focus symbols.
+        #[arg(long)]
+        query: Option<String>,
+        /// `text` (default), `markdown`, or `json`.
+        #[arg(long)]
+        format: Option<String>,
+    },
     /// Progress on the plans under `plans/` (markdown, source of truth). No daemon, no store:
     /// reads markdown from disk. Fast enough for a shell-startup hook.
     PlanStatus {
@@ -863,6 +894,28 @@ fn main() -> Result<()> {
             label: None,
         }),
         Command::Skeleton { file } => cmd_skeleton(file),
+        Command::Compress {
+            path,
+            glob,
+            budget,
+            max_tokens,
+            language,
+            focus,
+            symbols,
+            query,
+            format,
+        } => cmd_compress(devctx_mcp::compress::CompressQuery {
+            budget,
+            max_tokens,
+            path,
+            glob,
+            language,
+            focus_files: focus,
+            focus_symbols: symbols,
+            query,
+            format,
+            label: None,
+        }),
         Command::PlanStatus { plan, format } => cmd_plan_status(plan, format),
         Command::Routes { method, path } => cmd_routes(method, path),
         Command::Summarize {
@@ -2649,6 +2702,35 @@ fn cmd_skeleton(file: String) -> Result<()> {
                 &store,
                 &project_root(&cfg)?,
                 cfg.indexing.default_branch(),
+                &q,
+            )
+            .map_err(|e| anyhow!(e))?
+        }
+    };
+    print!("{text}");
+    Ok(())
+}
+
+/// `devctx compress [path]` — signatures-only view of the work tree.
+fn cmd_compress(mut q: devctx_mcp::compress::CompressQuery) -> Result<()> {
+    q.validate().map_err(|e| anyhow!(e))?;
+    let cfg = load_project()?;
+    let cwd = std::env::current_dir()?;
+    let root = project_root(&cfg)?;
+    if let Some(p) = q.path.clone() {
+        if !devctx_mcp::compress::is_glob(&p) {
+            q.path = Some(skeleton_file_arg(&cwd, &root, &p));
+        }
+    }
+    let text = match remote::ensure_cli(&cfg)? {
+        Some(r) => r.compress(&q)?,
+        None => {
+            let store = open_store(&cfg, configured_dimension(&cfg)).ok();
+            devctx_mcp::state::compress_at(
+                store.as_ref(),
+                &root,
+                cfg.indexing.default_branch(),
+                &cfg.indexing.effective_excludes(),
                 &q,
             )
             .map_err(|e| anyhow!(e))?

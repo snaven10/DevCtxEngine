@@ -153,7 +153,7 @@ and delete the file).
 
 ## The tools
 
-28 tools, grouped by what they answer.
+29 tools, grouped by what they answer.
 
 ### Code
 
@@ -168,6 +168,7 @@ and delete the file).
 | `traverse` | Walk the symbol graph hop by hop from a symbol: `kinds` (calls, instantiates, imports, inherits, implements, contains, references), `direction` in/out/both, `depth` 1-4; nodes with `sym` and the edges that reached them, paged (`limit`, `offset`, `next_offset`, `omitted`), with the filters of `impact_analysis` (see [Symbol graph](symbol-graph.md#traversesymbol--walk-the-graph-yourself)) |
 | `repo_map` | A map of the repository to orient yourself: the signatures (no bodies) most relevant to `focus_files`, `focus_symbols` or `query`, grouped by file, ranked by personalized PageRank, within `max_tokens` / `budget` tokens (1024); optional `paths` and `language` filters; text, or JSON with `format: "json"` (see [Symbol graph](symbol-graph.md#repo_map--a-map-to-orient-yourself)) |
 | `skeleton` | The structure of one file to locate where something is: its symbols with signatures and `[l1-l2]`, nested, no bodies, imports in one line; within `DEVCTX_MAX_OUTPUT_TOKENS`; text (see [Symbol graph](symbol-graph.md#skeletonfile--the-structure-of-one-file)). To edit, `read_symbol` / `read_file` |
+| `compress` | Signatures-only view of a repo, path or glob: types, functions, methods, exported items, docstring first lines; bodies `…`. Live tree-sitter parse, ignore rules and the `read_file` sandbox. `max_tokens` / `budget` (1024); ranked like `repo_map` when the graph is current. Text, markdown or JSON (see [Symbol graph](symbol-graph.md#compress--signatures-of-a-repo-path-or-glob)) |
 | `summarize` | Text down to roughly `max_tokens`, extractive by default so identifiers survive |
 
 The distinction between `search` and `read_symbol` is worth internalising:
