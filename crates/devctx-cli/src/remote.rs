@@ -1220,6 +1220,21 @@ impl Remote {
         serde_json::from_str(&body).context("parsing the server's index progress")
     }
 
+    pub fn grep(&self, opts: &devctx_mcp::state::GrepOpts) -> Result<String> {
+        self.post(
+            "/grep",
+            serde_json::json!({
+                "pattern": opts.pattern,
+                "regex": opts.regex,
+                "case_sensitive": opts.case_sensitive,
+                "language": opts.language,
+                "path": opts.path,
+                "limit": opts.limit,
+                "timeout_ms": opts.timeout_ms,
+            }),
+        )
+    }
+
     pub fn search(
         &self,
         query: &str,
@@ -1369,6 +1384,29 @@ impl Remote {
         .map_err(|e| {
             if missing.get() {
                 anyhow::anyhow!(devctx_mcp::backend::REPO_MAP_OLD_SERVER)
+            } else {
+                e
+            }
+        })
+    }
+
+    /// `GET /compress`; a server older than the tool answers 404 (405).
+    pub fn compress(&self, q: &devctx_mcp::compress::CompressQuery) -> Result<String> {
+        let path = devctx_mcp::backend::compress_path(q);
+        let missing = std::cell::Cell::new(false);
+        self.send(|r| {
+            let res = r
+                .auth(r.agent().get(&format!("{}{path}", r.base)))
+                .call()
+                .map_err(Box::new);
+            if let Err(e) = &res {
+                missing.set(matches!(&**e, ureq::Error::Status(404 | 405, _)));
+            }
+            res
+        })
+        .map_err(|e| {
+            if missing.get() {
+                anyhow::anyhow!(devctx_mcp::backend::COMPRESS_OLD_SERVER)
             } else {
                 e
             }

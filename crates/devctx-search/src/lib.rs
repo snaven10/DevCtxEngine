@@ -1,8 +1,11 @@
 //! `devctx-search` — search orchestration: vector, keyword (BM25), or hybrid
 //! (Reciprocal Rank Fusion of both), with optional cross-encoder reranking.
+//! Exact substring and regex search live in [`grep`].
 //!
 //! Centralizes the logic shared by the CLI and the MCP server. See
 //! `docs/architecture-spec.md` §6.
+
+pub mod grep;
 
 use std::collections::HashMap;
 

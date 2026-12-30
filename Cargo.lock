@@ -1141,6 +1141,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "devctx-eval"
+version = "0.11.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "serde",
+ "serde_json",
+ "ureq 2.12.1",
+]
+
+[[package]]
 name = "devctx-index"
 version = "0.11.0"
 dependencies = [
@@ -1164,6 +1175,7 @@ dependencies = [
  "devctx-embed",
  "devctx-index",
  "devctx-memory",
+ "devctx-parse",
  "devctx-rerank",
  "devctx-search",
  "devctx-store",
@@ -1227,6 +1239,8 @@ dependencies = [
  "devctx-embed",
  "devctx-rerank",
  "devctx-store",
+ "regex",
+ "regex-syntax",
  "thiserror 2.0.20",
 ]
 

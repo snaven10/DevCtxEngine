@@ -1,0 +1,19 @@
+[package]
+name = "devctx-eval"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+description = "Public, reproducible evaluation suite for DevCtxEngine: retrieval quality and session payload."
+
+[[bin]]
+name = "eval"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", features = ["json"] }

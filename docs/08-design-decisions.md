@@ -296,7 +296,8 @@ The alternatives, and why not now:
 |---|---|
 | stack-graphs | Archived upstream, with an open advisory (RUSTSEC-2026-0303); its rule language would still have to be written per language |
 | An LSP server on demand | One server and one toolchain per language, a project that builds, seconds of cold start, a second process lifecycle (ADR-01's cost again) and per-query latency |
-| SCIP | Compiler-grade, but an index produced by each language's own indexer inside a build (`scip-java` compiles the project). Kept as a future import path: the `edges.edge_source` column is reserved for it |
+| SCIP | Compiler-grade, but an index produced by each language's own indexer inside a build (`scip-java` compiles the project). Optional import: when an `index.scip` is present, edges are upgraded (`edge_source = scip`); without one the heuristic graph is unchanged. See [Symbol graph → Precise edges from SCIP](03-core-concepts/symbol-graph.md#precise-edges-from-scip-optional) |
+| LSP | Still not queried: one server per language, a project that builds, cold start and a second process lifecycle. SCIP covers the same precision as a file |
 | Kythe, universal-ctags | Kythe needs a build integration per language; ctags gives definitions, not resolved references |
 
 **Cost.** It is not a compiler. No type inference beyond declarations and

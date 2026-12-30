@@ -1,0 +1,1681 @@
+{
+  "name": "cosqa-sample-v1",
+  "source": "CoSQA retrieval test split (Jun-jie-Huang/CoCLR), sampled",
+  "license": "CoSQA: Computational Use of Data Agreement (CUDA); code snippets originate from public GitHub via CodeSearchNet",
+  "queries": [
+    {
+      "id": "cosqa-train-12467",
+      "query": "sort by a token in string python",
+      "gold": "4833"
+    },
+    {
+      "id": "cosqa-train-14641",
+      "query": "python check file is readonly",
+      "gold": "2445"
+    },
+    {
+      "id": "cosqa-train-13074",
+      "query": "declaring empty numpy array in python",
+      "gold": "4923"
+    },
+    {
+      "id": "cosqa-train-14677",
+      "query": "test for iterable is string in python",
+      "gold": "1640"
+    },
+    {
+      "id": "cosqa-train-9500",
+      "query": "python print results of query loop",
+      "gold": "4258"
+    },
+    {
+      "id": "cosqa-train-1335",
+      "query": "how to save header of fits file to export python",
+      "gold": "1138"
+    },
+    {
+      "id": "cosqa-train-19221",
+      "query": "python calc page align",
+      "gold": "6173"
+    },
+    {
+      "id": "cosqa-train-971",
+      "query": "python numpy array as float",
+      "gold": "854"
+    },
+    {
+      "id": "cosqa-train-18162",
+      "query": "input string that replaces occurences python",
+      "gold": "5637"
+    },
+    {
+      "id": "cosqa-train-14635",
+      "query": "python check all items in list are ints",
+      "gold": "1613"
+    },
+    {
+      "id": "cosqa-train-9770",
+      "query": "how to save variable to text file python",
+      "gold": "1135"
+    },
+    {
+      "id": "cosqa-train-11848",
+      "query": "how to skip an index in a for loop python",
+      "gold": "2047"
+    },
+    {
+      "id": "cosqa-train-13623",
+      "query": "how to create a tokenization code in python",
+      "gold": "4516"
+    },
+    {
+      "id": "cosqa-train-19558",
+      "query": "python raise without parentheses",
+      "gold": "6088"
+    },
+    {
+      "id": "cosqa-train-7659",
+      "query": "how to seperate list with commas python",
+      "gold": "3842"
+    },
+    {
+      "id": "cosqa-train-6056",
+      "query": "python asynchronous function call return",
+      "gold": "318"
+    },
+    {
+      "id": "cosqa-train-11671",
+      "query": "how to make a seconds to time in python",
+      "gold": "3713"
+    },
+    {
+      "id": "cosqa-train-14597",
+      "query": "python cast true or false as numbers",
+      "gold": "1299"
+    },
+    {
+      "id": "cosqa-train-2166",
+      "query": "add milliseconds to datetime python",
+      "gold": "115"
+    },
+    {
+      "id": "cosqa-train-7579",
+      "query": "how to read the last n lines of a program on python",
+      "gold": "2729"
+    },
+    {
+      "id": "cosqa-train-11454",
+      "query": "python mysql get list of table columns",
+      "gold": "277"
+    },
+    {
+      "id": "cosqa-train-17712",
+      "query": "how to get domain part of a url in python",
+      "gold": "5694"
+    },
+    {
+      "id": "cosqa-train-18531",
+      "query": "python flatten a nested dictionaary",
+      "gold": "5724"
+    },
+    {
+      "id": "cosqa-train-3393",
+      "query": "python session set get",
+      "gold": "2346"
+    },
+    {
+      "id": "cosqa-dev-5",
+      "query": "python save graph into file",
+      "gold": "3702"
+    },
+    {
+      "id": "cosqa-train-10817",
+      "query": "chmod python windows to remove file",
+      "gold": "4551"
+    },
+    {
+      "id": "cosqa-train-6390",
+      "query": "add suffixes on concat python",
+      "gold": "2100"
+    },
+    {
+      "id": "cosqa-train-11396",
+      "query": "how to check python object iterable",
+      "gold": "1640"
+    },
+    {
+      "id": "cosqa-train-8122",
+      "query": "python 3 tkinter open file dialog",
+      "gold": "3956"
+    },
+    {
+      "id": "cosqa-train-11614",
+      "query": "how to indent self python",
+      "gold": "4150"
+    },
+    {
+      "id": "cosqa-train-10474",
+      "query": "tracking centroid of an object python",
+      "gold": "4486"
+    },
+    {
+      "id": "cosqa-train-10122",
+      "query": "python3 ctypes return float array",
+      "gold": "82"
+    },
+    {
+      "id": "cosqa-train-13872",
+      "query": "how to make paragraphs in python",
+      "gold": "5074"
+    },
+    {
+      "id": "cosqa-train-17177",
+      "query": "python rest requests delete",
+      "gold": "5719"
+    },
+    {
+      "id": "cosqa-train-5418",
+      "query": "python replace month number",
+      "gold": "2762"
+    },
+    {
+      "id": "cosqa-train-9873",
+      "query": "how to tell what type of data object is in python",
+      "gold": "2128"
+    },
+    {
+      "id": "cosqa-train-13440",
+      "query": "python jsonschema validate schema file",
+      "gold": "5004"
+    },
+    {
+      "id": "cosqa-train-18685",
+      "query": "get wechat access token python",
+      "gold": "6100"
+    },
+    {
+      "id": "cosqa-train-12523",
+      "query": "python change str value to int",
+      "gold": "1831"
+    },
+    {
+      "id": "cosqa-train-7800",
+      "query": "implementing drag and drop python",
+      "gold": "547"
+    },
+    {
+      "id": "cosqa-train-9131",
+      "query": "get unique list from two lists python",
+      "gold": "351"
+    },
+    {
+      "id": "cosqa-train-5981",
+      "query": "python 3 not runnning in git bash",
+      "gold": "632"
+    },
+    {
+      "id": "cosqa-train-15181",
+      "query": "create unknown number of names to print in python",
+      "gold": "5286"
+    },
+    {
+      "id": "cosqa-train-13426",
+      "query": "python json if element exists",
+      "gold": "1785"
+    },
+    {
+      "id": "cosqa-train-16586",
+      "query": "number of unique values in list python",
+      "gold": "320"
+    },
+    {
+      "id": "cosqa-train-13950",
+      "query": "how to randomize items in a list in python",
+      "gold": "2328"
+    },
+    {
+      "id": "cosqa-train-19258",
+      "query": "python windows check for keypress",
+      "gold": "5666"
+    },
+    {
+      "id": "cosqa-train-14549",
+      "query": "python bind scrollbar to canvas",
+      "gold": "2648"
+    },
+    {
+      "id": "cosqa-train-13999",
+      "query": "python setlevel how to only record error",
+      "gold": "5088"
+    },
+    {
+      "id": "cosqa-dev-442",
+      "query": "format string with *args python",
+      "gold": "338"
+    },
+    {
+      "id": "cosqa-train-17869",
+      "query": "python get hostip from url",
+      "gold": "5694"
+    },
+    {
+      "id": "cosqa-train-11505",
+      "query": "python numpy masked vailding",
+      "gold": "4210"
+    },
+    {
+      "id": "cosqa-train-14720",
+      "query": "python child widget close signal",
+      "gold": "1949"
+    },
+    {
+      "id": "cosqa-train-17314",
+      "query": "python read from csv into numpy array",
+      "gold": "5746"
+    },
+    {
+      "id": "cosqa-train-19154",
+      "query": "cast string to bytearray python",
+      "gold": "5708"
+    },
+    {
+      "id": "cosqa-train-12100",
+      "query": "load str into python object",
+      "gold": "1197"
+    },
+    {
+      "id": "cosqa-train-13463",
+      "query": "python ldap get all groups a user belongs to",
+      "gold": "5009"
+    },
+    {
+      "id": "cosqa-train-19108",
+      "query": "python check type if string",
+      "gold": "5589"
+    },
+    {
+      "id": "cosqa-train-10931",
+      "query": "python get current globals",
+      "gold": "4156"
+    },
+    {
+      "id": "cosqa-train-6946",
+      "query": "get child loggers python",
+      "gold": "1928"
+    },
+    {
+      "id": "cosqa-train-19023",
+      "query": "how to know if a text file is empty in python",
+      "gold": "5672"
+    },
+    {
+      "id": "cosqa-train-15782",
+      "query": "python normal distribution p values",
+      "gold": "376"
+    },
+    {
+      "id": "cosqa-train-17937",
+      "query": "python ctypes array of arrays",
+      "gold": "5961"
+    },
+    {
+      "id": "cosqa-train-14548",
+      "query": "scale 1d array python to between 0 and 1",
+      "gold": "5183"
+    },
+    {
+      "id": "cosqa-train-12156",
+      "query": "python upper case lower case converter",
+      "gold": "878"
+    },
+    {
+      "id": "cosqa-train-8061",
+      "query": "ply python expression evaluator",
+      "gold": "3942"
+    },
+    {
+      "id": "cosqa-train-13196",
+      "query": "python hashlib calc sha1 of file",
+      "gold": "4951"
+    },
+    {
+      "id": "cosqa-train-11579",
+      "query": "python pdb no capture std output",
+      "gold": "900"
+    },
+    {
+      "id": "cosqa-train-17702",
+      "query": "python how to write a factorial",
+      "gold": "5904"
+    },
+    {
+      "id": "cosqa-train-11019",
+      "query": "python get the last column",
+      "gold": "587"
+    },
+    {
+      "id": "cosqa-train-13220",
+      "query": "python how to change file extension",
+      "gold": "1489"
+    },
+    {
+      "id": "cosqa-train-6758",
+      "query": "python get process memory info",
+      "gold": "3055"
+    },
+    {
+      "id": "cosqa-dev-481",
+      "query": "check if 2 string are equal python",
+      "gold": "5584"
+    },
+    {
+      "id": "cosqa-train-11094",
+      "query": "flask python create one table sqlalchemy",
+      "gold": "3549"
+    },
+    {
+      "id": "cosqa-train-8731",
+      "query": "clean output folder in python",
+      "gold": "4094"
+    },
+    {
+      "id": "cosqa-train-19285",
+      "query": "python print nodes binary tree",
+      "gold": "5626"
+    },
+    {
+      "id": "cosqa-train-15941",
+      "query": "python query string parsing",
+      "gold": "2540"
+    },
+    {
+      "id": "cosqa-train-15200",
+      "query": "cycle through a folder of images python",
+      "gold": "2248"
+    },
+    {
+      "id": "cosqa-train-17344",
+      "query": "check if a date is valid python",
+      "gold": "5581"
+    },
+    {
+      "id": "cosqa-train-5599",
+      "query": "python spherical bessel functions",
+      "gold": "3223"
+    }
+  ],
+  "corpus": [
+    {
+      "id": "24",
+      "code": "def connect_mysql(host, port, user, password, database):\n    \"\"\"Connect to MySQL with retries.\"\"\"\n    return pymysql.connect(\n        host=host, port=port,\n        user=user, passwd=password,\n        db=database\n    )"
+    },
+    {
+      "id": "25",
+      "code": "def get_column(self, X, column):\n        \"\"\"Return a column of the given matrix.\n\n        Args:\n            X: `numpy.ndarray` or `pandas.DataFrame`.\n            column: `int` or `str`.\n\n        Returns:\n            np.ndarray: Selected column.\n        \"\"\"\n        if isinstance(X, pd.DataFrame):\n            return X[column].values\n\n        return X[:, column]"
+    },
+    {
+      "id": "39",
+      "code": "def send(message, request_context=None, binary=False):\n    \"\"\"Sends a message to websocket.\n\n    :param str message: data to send\n\n    :param request_context:\n\n    :raises IOError: If unable to send a message.\n    \"\"\"\n    if binary:\n        return uwsgi.websocket_send_binary(message, request_context)\n\n    return uwsgi.websocket_send(message, request_context)"
+    },
+    {
+      "id": "63",
+      "code": "def string_input(prompt=''):\n    \"\"\"Python 3 input()/Python 2 raw_input()\"\"\"\n    v = sys.version[0]\n    if v == '3':\n        return input(prompt)\n    else:\n        return raw_input(prompt)"
+    },
+    {
+      "id": "79",
+      "code": "def cint32_array_to_numpy(cptr, length):\n    \"\"\"Convert a ctypes int pointer array to a numpy array.\"\"\"\n    if isinstance(cptr, ctypes.POINTER(ctypes.c_int32)):\n        return np.fromiter(cptr, dtype=np.int32, count=length)\n    else:\n        raise RuntimeError('Expected int pointer')"
+    },
+    {
+      "id": "82",
+      "code": "def cfloat32_array_to_numpy(cptr, length):\n    \"\"\"Convert a ctypes float pointer array to a numpy array.\"\"\"\n    if isinstance(cptr, ctypes.POINTER(ctypes.c_float)):\n        return np.fromiter(cptr, dtype=np.float32, count=length)\n    else:\n        raise RuntimeError('Expected float pointer')"
+    },
+    {
+      "id": "83",
+      "code": "def underscore(text):\n    \"\"\"Converts text that may be camelcased into an underscored format\"\"\"\n    return UNDERSCORE[1].sub(r'\\1_\\2', UNDERSCORE[0].sub(r'\\1_\\2', text)).lower()"
+    },
+    {
+      "id": "115",
+      "code": "def datetime_to_ms(dt):\n    \"\"\"\n    Converts a datetime to a millisecond accuracy timestamp\n    \"\"\"\n    seconds = calendar.timegm(dt.utctimetuple())\n    return seconds * 1000 + int(dt.microsecond / 1000)"
+    },
+    {
+      "id": "120",
+      "code": "def sortable_title(instance):\n    \"\"\"Uses the default Plone sortable_text index lower-case\n    \"\"\"\n    title = plone_sortable_title(instance)\n    if safe_callable(title):\n        title = title()\n    return title.lower()"
+    },
+    {
+      "id": "136",
+      "code": "def parse(source, remove_comments=True, **kw):\n    \"\"\"Thin wrapper around ElementTree.parse\"\"\"\n    return ElementTree.parse(source, SourceLineParser(), **kw)"
+    },
+    {
+      "id": "140",
+      "code": "def _interval_to_bound_points(array):\n    \"\"\"\n    Helper function which returns an array\n    with the Intervals' boundaries.\n    \"\"\"\n\n    array_boundaries = np.array([x.left for x in array])\n    array_boundaries = np.concatenate(\n        (array_boundaries, np.array([array[-1].right])))\n\n    return array_boundaries"
+    },
+    {
+      "id": "144",
+      "code": "def mixedcase(path):\n    \"\"\"Removes underscores and capitalizes the neighbouring character\"\"\"\n    words = path.split('_')\n    return words[0] + ''.join(word.title() for word in words[1:])"
+    },
+    {
+      "id": "152",
+      "code": "def c_str(string):\n    \"\"\"\"Convert a python string to C string.\"\"\"\n    if not isinstance(string, str):\n        string = string.decode('ascii')\n    return ctypes.c_char_p(string.encode('utf-8'))"
+    },
+    {
+      "id": "222",
+      "code": "def maxDepth(self, currentDepth=0):\n        \"\"\"Compute the depth of the longest branch of the tree\"\"\"\n        if not any((self.left, self.right)):\n            return currentDepth\n        result = 0\n        for child in (self.left, self.right):\n            if child:\n                result = max(result, child.maxDepth(currentDepth + 1))\n        return result"
+    },
+    {
+      "id": "265",
+      "code": "def get_unicode_str(obj):\n    \"\"\"Makes sure obj is a unicode string.\"\"\"\n    if isinstance(obj, six.text_type):\n        return obj\n    if isinstance(obj, six.binary_type):\n        return obj.decode(\"utf-8\", errors=\"ignore\")\n    return six.text_type(obj)"
+    },
+    {
+      "id": "271",
+      "code": "def cli_command_quit(self, msg):\n        \"\"\"\\\n        kills the child and exits\n        \"\"\"\n        if self.state == State.RUNNING and self.sprocess and self.sprocess.proc:\n            self.sprocess.proc.kill()\n        else:\n            sys.exit(0)"
+    },
+    {
+      "id": "277",
+      "code": "def get_table_columns(dbconn, tablename):\n    \"\"\"\n    Return a list of tuples specifying the column name and type\n    \"\"\"\n    cur = dbconn.cursor()\n    cur.execute(\"PRAGMA table_info('%s');\" % tablename)\n    info = cur.fetchall()\n    cols = [(i[1], i[2]) for i in info]\n    return cols"
+    },
+    {
+      "id": "282",
+      "code": "def guess_file_type(kind, filepath=None, youtube_id=None, web_url=None, encoding=None):\n    \"\"\" guess_file_class: determines what file the content is\n        Args:\n            filepath (str): filepath of file to check\n        Returns: string indicating file's class\n    \"\"\"\n    if youtube_id:\n        return FileTypes.YOUTUBE_VIDEO_FILE\n    elif web_url:\n        return FileTypes.WEB_VIDEO_FILE\n    elif encoding:\n        return FileTypes.BASE64_FILE\n    else:\n        ext = os.path.splitext(filepath)[1][1:].lower()\n        if kind in FILE_TYPE_MAPPING and ext in FILE_TYPE_MAPPING[kind]:\n            return FILE_TYPE_MAPPING[kind][ext]\n    return None"
+    },
+    {
+      "id": "292",
+      "code": "def _maybe_fill(arr, fill_value=np.nan):\n    \"\"\"\n    if we have a compatible fill_value and arr dtype, then fill\n    \"\"\"\n    if _isna_compat(arr, fill_value):\n        arr.fill(fill_value)\n    return arr"
+    },
+    {
+      "id": "297",
+      "code": "def get_stationary_distribution(self):\n        \"\"\"Compute the stationary distribution of states.\n        \"\"\"\n        # The stationary distribution is proportional to the left-eigenvector\n        # associated with the largest eigenvalue (i.e., 1) of the transition\n        # matrix.\n        check_is_fitted(self, \"transmat_\")\n        eigvals, eigvecs = np.linalg.eig(self.transmat_.T)\n        eigvec = np.real_if_close(eigvecs[:, np.argmax(eigvals)])\n        return eigvec / eigvec.sum()"
+    },
+    {
+      "id": "306",
+      "code": "def join_cols(cols):\n    \"\"\"Join list of columns into a string for a SQL query\"\"\"\n    return \", \".join([i for i in cols]) if isinstance(cols, (list, tuple, set)) else cols"
+    },
+    {
+      "id": "318",
+      "code": "def asynchronous(function, event):\n    \"\"\"\n    Runs the function asynchronously taking care of exceptions.\n    \"\"\"\n    thread = Thread(target=synchronous, args=(function, event))\n    thread.daemon = True\n    thread.start()"
+    },
+    {
+      "id": "320",
+      "code": "def count_list(the_list):\n    \"\"\"\n    Generates a count of the number of times each unique item appears in a list\n    \"\"\"\n    count = the_list.count\n    result = [(item, count(item)) for item in set(the_list)]\n    result.sort()\n    return result"
+    },
+    {
+      "id": "331",
+      "code": "def Trie(S):\n    \"\"\"\n    :param S: set of words\n    :returns: trie containing all words from S\n    :complexity: linear in total word sizes from S\n    \"\"\"\n    T = None\n    for w in S:\n        T = add(T, w)\n    return T"
+    },
+    {
+      "id": "338",
+      "code": "def safe_format(s, **kwargs):\n  \"\"\"\n  :type s str\n  \"\"\"\n  return string.Formatter().vformat(s, (), defaultdict(str, **kwargs))"
+    },
+    {
+      "id": "351",
+      "code": "def unique_list(lst):\n    \"\"\"Make a list unique, retaining order of initial appearance.\"\"\"\n    uniq = []\n    for item in lst:\n        if item not in uniq:\n            uniq.append(item)\n    return uniq"
+    },
+    {
+      "id": "352",
+      "code": "def All(sequence):\n  \"\"\"\n  :param sequence: Any sequence whose elements can be evaluated as booleans.\n  :returns: true if all elements of the sequence satisfy True and x.\n  \"\"\"\n  return bool(reduce(lambda x, y: x and y, sequence, True))"
+    },
+    {
+      "id": "354",
+      "code": "def _fullname(o):\n    \"\"\"Return the fully-qualified name of a function.\"\"\"\n    return o.__module__ + \".\" + o.__name__ if o.__module__ else o.__name__"
+    },
+    {
+      "id": "358",
+      "code": "def us2mc(string):\n    \"\"\"Transform an underscore_case string to a mixedCase string\"\"\"\n    return re.sub(r'_([a-z])', lambda m: (m.group(1).upper()), string)"
+    },
+    {
+      "id": "376",
+      "code": "def EvalGaussianPdf(x, mu, sigma):\n    \"\"\"Computes the unnormalized PDF of the normal distribution.\n\n    x: value\n    mu: mean\n    sigma: standard deviation\n    \n    returns: float probability density\n    \"\"\"\n    return scipy.stats.norm.pdf(x, mu, sigma)"
+    },
+    {
+      "id": "397",
+      "code": "def boolean(value):\n    \"\"\"\n    Configuration-friendly boolean type converter.\n\n    Supports both boolean-valued and string-valued inputs (e.g. from env vars).\n\n    \"\"\"\n    if isinstance(value, bool):\n        return value\n\n    if value == \"\":\n        return False\n\n    return strtobool(value)"
+    },
+    {
+      "id": "431",
+      "code": "def unique_list_dicts(dlist, key):\n    \"\"\"Return a list of dictionaries which are sorted for only unique entries.\n\n    :param dlist:\n    :param key:\n    :return list:\n    \"\"\"\n\n    return list(dict((val[key], val) for val in dlist).values())"
+    },
+    {
+      "id": "485",
+      "code": "def to_gtp(coord):\n    \"\"\"Converts from a Minigo coordinate to a GTP coordinate.\"\"\"\n    if coord is None:\n        return 'pass'\n    y, x = coord\n    return '{}{}'.format(_GTP_COLUMNS[x], go.N - y)"
+    },
+    {
+      "id": "536",
+      "code": "def flat_list(lst):\n    \"\"\"This function flatten given nested list.\n    Argument:\n        nested list\n    Returns:\n        flat list\n    \"\"\"\n    if isinstance(lst, list):\n        for item in lst:\n            for i in flat_list(item):\n                yield i\n    else:\n        yield lst"
+    },
+    {
+      "id": "546",
+      "code": "def is_password_valid(password):\n    \"\"\"\n    Check if a password is valid\n    \"\"\"\n    pattern = re.compile(r\"^.{4,75}$\")\n    return bool(pattern.match(password))"
+    },
+    {
+      "id": "547",
+      "code": "def drag_and_drop(self, droppable):\n        \"\"\"\n        Performs drag a element to another elmenet.\n\n        Currently works only on Chrome driver.\n        \"\"\"\n        self.scroll_to()\n        ActionChains(self.parent.driver).drag_and_drop(self._element, droppable._element).perform()"
+    },
+    {
+      "id": "587",
+      "code": "def get_last_row(dbconn, tablename, n=1, uuid=None):\n    \"\"\"\n    Returns the last `n` rows in the table\n    \"\"\"\n    return fetch(dbconn, tablename, n, uuid, end=True)"
+    },
+    {
+      "id": "632",
+      "code": "def check_git():\n    \"\"\"Check if git command is available.\"\"\"\n    try:\n        with open(os.devnull, \"wb\") as devnull:\n            subprocess.check_call([\"git\", \"--version\"], stdout=devnull, stderr=devnull)\n    except:\n        raise RuntimeError(\"Please make sure git is installed and on your path.\")"
+    },
+    {
+      "id": "636",
+      "code": "def get_lines(handle, line):\n    \"\"\"\n    Get zero-indexed line from an open file-like.\n    \"\"\"\n    for i, l in enumerate(handle):\n        if i == line:\n            return l"
+    },
+    {
+      "id": "647",
+      "code": "def is_a_sequence(var, allow_none=False):\n    \"\"\" Returns True if var is a list or a tuple (but not a string!)\n    \"\"\"\n    return isinstance(var, (list, tuple)) or (var is None and allow_none)"
+    },
+    {
+      "id": "658",
+      "code": "def round_to_x_digits(number, digits):\n    \"\"\"\n    Returns 'number' rounded to 'digits' digits.\n    \"\"\"\n    return round(number * math.pow(10, digits)) / math.pow(10, digits)"
+    },
+    {
+      "id": "723",
+      "code": "def nan_pixels(self):\n        \"\"\" Return an array of the NaN pixels.\n\n        Returns\n        -------\n        :obj:`numpy.ndarray`\n             Nx2 array of the NaN pixels\n        \"\"\"\n        nan_px = np.where(np.isnan(np.sum(self.raw_data, axis=2)))\n        nan_px = np.c_[nan_px[0], nan_px[1]]\n        return nan_px"
+    },
+    {
+      "id": "742",
+      "code": "def autoconvert(string):\n    \"\"\"Try to convert variables into datatypes.\"\"\"\n    for fn in (boolify, int, float):\n        try:\n            return fn(string)\n        except ValueError:\n            pass\n    return string"
+    },
+    {
+      "id": "853",
+      "code": "def path_for_import(name):\n    \"\"\"\n    Returns the directory path for the given package or module.\n    \"\"\"\n    return os.path.dirname(os.path.abspath(import_module(name).__file__))"
+    },
+    {
+      "id": "854",
+      "code": "def as_float_array(a):\n    \"\"\"View the quaternion array as an array of floats\n\n    This function is fast (of order 1 microsecond) because no data is\n    copied; the returned quantity is just a \"view\" of the original.\n\n    The output view has one more dimension (of size 4) than the input\n    array, but is otherwise the same shape.\n\n    \"\"\"\n    return np.asarray(a, dtype=np.quaternion).view((np.double, 4))"
+    },
+    {
+      "id": "878",
+      "code": "def upcaseTokens(s,l,t):\n    \"\"\"Helper parse action to convert tokens to upper case.\"\"\"\n    return [ tt.upper() for tt in map(_ustr,t) ]"
+    },
+    {
+      "id": "892",
+      "code": "def list_formatter(handler, item, value):\n    \"\"\"Format list.\"\"\"\n    return u', '.join(str(v) for v in value)"
+    },
+    {
+      "id": "900",
+      "code": "def set_trace():\n    \"\"\"Start a Pdb instance at the calling frame, with stdout routed to sys.__stdout__.\"\"\"\n    # https://github.com/nose-devs/nose/blob/master/nose/tools/nontrivial.py\n    pdb.Pdb(stdout=sys.__stdout__).set_trace(sys._getframe().f_back)"
+    },
+    {
+      "id": "972",
+      "code": "def page_guiref(arg_s=None):\n    \"\"\"Show a basic reference about the GUI Console.\"\"\"\n    from IPython.core import page\n    page.page(gui_reference, auto_html=True)"
+    },
+    {
+      "id": "994",
+      "code": "def Load(file):\n    \"\"\" Loads a model from specified file \"\"\"\n    with open(file, 'rb') as file:\n        model = dill.load(file)\n        return model"
+    },
+    {
+      "id": "1004",
+      "code": "def handle_whitespace(text):\n    r\"\"\"Handles whitespace cleanup.\n\n    Tabs are \"smartly\" retabbed (see sub_retab). Lines that contain\n    only whitespace are truncated to a single newline.\n    \"\"\"\n    text = re_retab.sub(sub_retab, text)\n    text = re_whitespace.sub('', text).strip()\n    return text"
+    },
+    {
+      "id": "1049",
+      "code": "def uniquify_list(L):\n    \"\"\"Same order unique list using only a list compression.\"\"\"\n    return [e for i, e in enumerate(L) if L.index(e) == i]"
+    },
+    {
+      "id": "1055",
+      "code": "def pickle_load(fname):\n    \"\"\"return the contents of a pickle file\"\"\"\n    assert type(fname) is str and os.path.exists(fname)\n    print(\"loaded\",fname)\n    return pickle.load(open(fname,\"rb\"))"
+    },
+    {
+      "id": "1057",
+      "code": "def plot_dist_normal(s, mu, sigma):\n    \"\"\"\n    plot distribution\n    \"\"\"\n    import matplotlib.pyplot as plt\n    count, bins, ignored = plt.hist(s, 30, normed=True)\n    plt.plot(bins, 1/(sigma * np.sqrt(2 * np.pi)) \\\n            * np.exp( - (bins - mu)**2 / (2 * sigma**2) ), \\\n            linewidth = 2, color = 'r')\n    plt.show()"
+    },
+    {
+      "id": "1063",
+      "code": "def open_with_encoding(filename, encoding, mode='r'):\n    \"\"\"Return opened file with a specific encoding.\"\"\"\n    return io.open(filename, mode=mode, encoding=encoding,\n                   newline='')"
+    },
+    {
+      "id": "1093",
+      "code": "def ReadManyFromPath(filepath):\n  \"\"\"Reads a Python object stored in a specified YAML file.\n\n  Args:\n    filepath: A filepath to the YAML file.\n\n  Returns:\n    A Python data structure corresponding to the YAML in the given file.\n  \"\"\"\n  with io.open(filepath, mode=\"r\", encoding=\"utf-8\") as filedesc:\n    return ReadManyFromFile(filedesc)"
+    },
+    {
+      "id": "1103",
+      "code": "def _removeTags(tags, objects):\n    \"\"\" Removes tags from objects \"\"\"\n    for t in tags:\n        for o in objects:\n            o.tags.remove(t)\n\n    return True"
+    },
+    {
+      "id": "1126",
+      "code": "def reset(self):\n\t\t\"\"\"\n\t\tResets the iterator to the start.\n\n\t\tAny remaining values in the current iteration are discarded.\n\t\t\"\"\"\n\t\tself.__iterator, self.__saved = itertools.tee(self.__saved)"
+    },
+    {
+      "id": "1135",
+      "code": "def save(variable, filename):\n    \"\"\"Save variable on given path using Pickle\n    \n    Args:\n        variable: what to save\n        path (str): path of the output\n    \"\"\"\n    fileObj = open(filename, 'wb')\n    pickle.dump(variable, fileObj)\n    fileObj.close()"
+    },
+    {
+      "id": "1138",
+      "code": "def write_fits(self, fitsfile):\n        \"\"\"Write the ROI model to a FITS file.\"\"\"\n\n        tab = self.create_table()\n        hdu_data = fits.table_to_hdu(tab)\n        hdus = [fits.PrimaryHDU(), hdu_data]\n        fits_utils.write_hdus(hdus, fitsfile)"
+    },
+    {
+      "id": "1146",
+      "code": "def split_strings_in_list_retain_spaces(orig_list):\n    \"\"\"\n    Function to split every line in a list, and retain spaces for a rejoin\n    :param orig_list: Original list\n    :return:\n        A List with split lines\n\n    \"\"\"\n    temp_list = list()\n    for line in orig_list:\n        line_split = __re.split(r'(\\s+)', line)\n        temp_list.append(line_split)\n\n    return temp_list"
+    },
+    {
+      "id": "1158",
+      "code": "def expand_args(cmd_args):\n    \"\"\"split command args to args list\n    returns a list of args\n\n    :param cmd_args: command args, can be tuple, list or str\n    \"\"\"\n    if isinstance(cmd_args, (tuple, list)):\n        args_list = list(cmd_args)\n    else:\n        args_list = shlex.split(cmd_args)\n    return args_list"
+    },
+    {
+      "id": "1163",
+      "code": "def move_to(x, y):\n    \"\"\"Moves the brush to a particular position.\n\n    Arguments:\n        x - a number between -250 and 250.\n        y - a number between -180 and 180.\n    \"\"\"\n    _make_cnc_request(\"coord/{0}/{1}\".format(x, y))\n    state['turtle'].goto(x, y)"
+    },
+    {
+      "id": "1170",
+      "code": "def createdb():\n    \"\"\"Create database tables from sqlalchemy models\"\"\"\n    manager.db.engine.echo = True\n    manager.db.create_all()\n    set_alembic_revision()"
+    },
+    {
+      "id": "1187",
+      "code": "def column_stack_2d(data):\n    \"\"\"Perform column-stacking on a list of 2d data blocks.\"\"\"\n    return list(list(itt.chain.from_iterable(_)) for _ in zip(*data))"
+    },
+    {
+      "id": "1197",
+      "code": "def loads(s, model=None, parser=None):\n    \"\"\"Deserialize s (a str) to a Python object.\"\"\"\n    with StringIO(s) as f:\n        return load(f, model=model, parser=parser)"
+    },
+    {
+      "id": "1203",
+      "code": "def covstr(s):\n  \"\"\" convert string to int or float. \"\"\"\n  try:\n    ret = int(s)\n  except ValueError:\n    ret = float(s)\n  return ret"
+    },
+    {
+      "id": "1216",
+      "code": "def coerce(self, value):\n        \"\"\"Convert from whatever is given to a list of scalars for the lookup_field.\"\"\"\n        if isinstance(value, dict):\n            value = [value]\n        if not isiterable_notstring(value):\n            value = [value]\n        return [coerce_single_instance(self.lookup_field, v) for v in value]"
+    },
+    {
+      "id": "1240",
+      "code": "def sort_genomic_ranges(rngs):\n  \"\"\"sort multiple ranges\"\"\"\n  return sorted(rngs, key=lambda x: (x.chr, x.start, x.end))"
+    },
+    {
+      "id": "1299",
+      "code": "def _to_numeric(val):\n    \"\"\"\n    Helper function for conversion of various data types into numeric representation.\n    \"\"\"\n    if isinstance(val, (int, float, datetime.datetime, datetime.timedelta)):\n        return val\n    return float(val)"
+    },
+    {
+      "id": "1423",
+      "code": "def get(self, key):  \n        \"\"\" get a set of keys from redis \"\"\"\n        res = self.connection.get(key)\n        print(res)\n        return res"
+    },
+    {
+      "id": "1441",
+      "code": "def remove_dups(seq):\n    \"\"\"remove duplicates from a sequence, preserving order\"\"\"\n    seen = set()\n    seen_add = seen.add\n    return [x for x in seq if not (x in seen or seen_add(x))]"
+    },
+    {
+      "id": "1489",
+      "code": "def lower_ext(abspath):\n    \"\"\"Convert file extension to lowercase.\n    \"\"\"\n    fname, ext = os.path.splitext(abspath)\n    return fname + ext.lower()"
+    },
+    {
+      "id": "1511",
+      "code": "def chunks(arr, size):\n    \"\"\"Splits a list into chunks\n\n    :param arr: list to split\n    :type arr: :class:`list`\n    :param size: number of elements in each chunk\n    :type size: :class:`int`\n    :return: generator object\n    :rtype: :class:`generator`\n    \"\"\"\n    for i in _range(0, len(arr), size):\n        yield arr[i:i+size]"
+    },
+    {
+      "id": "1517",
+      "code": "def barray(iterlines):\n    \"\"\"\n    Array of bytes\n    \"\"\"\n    lst = [line.encode('utf-8') for line in iterlines]\n    arr = numpy.array(lst)\n    return arr"
+    },
+    {
+      "id": "1530",
+      "code": "def average(arr):\n  \"\"\"average of the values, must have more than 0 entries.\n\n  :param arr: list of numbers\n  :type arr: number[] a number array\n  :return: average\n  :rtype: float\n\n  \"\"\"\n  if len(arr) == 0:\n    sys.stderr.write(\"ERROR: no content in array to take average\\n\")\n    sys.exit()\n  if len(arr) == 1:  return arr[0]\n  return float(sum(arr))/float(len(arr))"
+    },
+    {
+      "id": "1553",
+      "code": "def print_env_info(key, out=sys.stderr):\n    \"\"\"If given environment key is defined, print it out.\"\"\"\n    value = os.getenv(key)\n    if value is not None:\n        print(key, \"=\", repr(value), file=out)"
+    },
+    {
+      "id": "1575",
+      "code": "def match(string, patterns):\n    \"\"\"Given a string return true if it matches the supplied list of\n    patterns.\n\n    Parameters\n    ----------\n    string : str\n        The string to be matched.\n    patterns : None or [pattern, ...]\n        The series of regular expressions to attempt to match.\n    \"\"\"\n    if patterns is None:\n        return True\n    else:\n        return any(re.match(pattern, string)\n                   for pattern in patterns)"
+    },
+    {
+      "id": "1583",
+      "code": "def dict_to_numpy_array(d):\n    \"\"\"\n    Convert a dict of 1d array to a numpy recarray\n    \"\"\"\n    return fromarrays(d.values(), np.dtype([(str(k), v.dtype) for k, v in d.items()]))"
+    },
+    {
+      "id": "1589",
+      "code": "def save_form(self, request, form, change):\n        \"\"\"\n        Super class ordering is important here - user must get saved first.\n        \"\"\"\n        OwnableAdmin.save_form(self, request, form, change)\n        return DisplayableAdmin.save_form(self, request, form, change)"
+    },
+    {
+      "id": "1613",
+      "code": "def is_iterable_of_int(l):\n    r\"\"\" Checks if l is iterable and contains only integral types \"\"\"\n    if not is_iterable(l):\n        return False\n\n    return all(is_int(value) for value in l)"
+    },
+    {
+      "id": "1619",
+      "code": "def test_kwargs_are_optional(self):\n        \"\"\"kwarg values always have defaults\"\"\"\n        with patch(\"sys.exit\") as mock_exit:\n            cli = MicroCLITestCase.T(\"script_name f3\".split()).run()\n            # kwargs are optional\n            mock_exit.assert_called_with(4)"
+    },
+    {
+      "id": "1640",
+      "code": "def is_iterable_but_not_string(obj):\n    \"\"\"\n    Determine whether or not obj is iterable but not a string (eg, a list, set, tuple etc).\n    \"\"\"\n    return hasattr(obj, '__iter__') and not isinstance(obj, str) and not isinstance(obj, bytes)"
+    },
+    {
+      "id": "1651",
+      "code": "def _clean_str(self, s):\n        \"\"\" Returns a lowercase string with punctuation and bad chars removed\n        :param s: string to clean\n        \"\"\"\n        return s.translate(str.maketrans('', '', punctuation)).replace('\\u200b', \" \").strip().lower()"
+    },
+    {
+      "id": "1716",
+      "code": "def Square(x, a, b, c):\n    \"\"\"Second order polynomial\n\n    Inputs:\n    -------\n        ``x``: independent variable\n        ``a``: coefficient of the second-order term\n        ``b``: coefficient of the first-order term\n        ``c``: additive constant\n\n    Formula:\n    --------\n        ``a*x^2 + b*x + c``\n    \"\"\"\n    return a * x ** 2 + b * x + c"
+    },
+    {
+      "id": "1772",
+      "code": "def unpack_out(self, name):\n        return self.parse(\"\"\"\n            $enum = $enum_class($value.value)\n            \"\"\", enum_class=self._import_type(), value=name)[\"enum\"]"
+    },
+    {
+      "id": "1774",
+      "code": "def get_mi_vec(slab):\n    \"\"\"\n    Convenience function which returns the unit vector aligned\n    with the miller index.\n    \"\"\"\n    mvec = np.cross(slab.lattice.matrix[0], slab.lattice.matrix[1])\n    return mvec / np.linalg.norm(mvec)"
+    },
+    {
+      "id": "1777",
+      "code": "def is_collection(obj):\n    \"\"\"Tests if an object is a collection.\"\"\"\n\n    col = getattr(obj, '__getitem__', False)\n    val = False if (not col) else True\n\n    if isinstance(obj, basestring):\n        val = False\n\n    return val"
+    },
+    {
+      "id": "1785",
+      "code": "def task_property_present_predicate(service, task, prop):\n    \"\"\" True if the json_element passed is present for the task specified.\n    \"\"\"\n    try:\n        response = get_service_task(service, task)\n    except Exception as e:\n        pass\n\n    return (response is not None) and (prop in response)"
+    },
+    {
+      "id": "1831",
+      "code": "def str2int(num, radix=10, alphabet=BASE85):\n    \"\"\"helper function for quick base conversions from strings to integers\"\"\"\n    return NumConv(radix, alphabet).str2int(num)"
+    },
+    {
+      "id": "1867",
+      "code": "def get_func_name(func):\n    \"\"\"Return a name which includes the module name and function name.\"\"\"\n    func_name = getattr(func, '__name__', func.__class__.__name__)\n    module_name = func.__module__\n\n    if module_name is not None:\n        module_name = func.__module__\n        return '{}.{}'.format(module_name, func_name)\n\n    return func_name"
+    },
+    {
+      "id": "1907",
+      "code": "def get_width():\n    \"\"\"Get terminal width\"\"\"\n    # Get terminal size\n    ws = struct.pack(\"HHHH\", 0, 0, 0, 0)\n    ws = fcntl.ioctl(sys.stdout.fileno(), termios.TIOCGWINSZ, ws)\n    lines, columns, x, y = struct.unpack(\"HHHH\", ws)\n    width = min(columns * 39 // 40, columns - 2)\n    return width"
+    },
+    {
+      "id": "1928",
+      "code": "def _get_loggers():\n    \"\"\"Return list of Logger classes.\"\"\"\n    from .. import loader\n    modules = loader.get_package_modules('logger')\n    return list(loader.get_plugins(modules, [_Logger]))"
+    },
+    {
+      "id": "1935",
+      "code": "def object_to_json(obj, indent=2):\n    \"\"\"\n        transform object to json\n    \"\"\"\n    instance_json = json.dumps(obj, indent=indent, ensure_ascii=False, cls=DjangoJSONEncoder)\n    return instance_json"
+    },
+    {
+      "id": "1948",
+      "code": "def inverse_transform(self, X):\n        \"\"\"Undo the scaling of X according to feature_range.\n\n        Note that if truncate is true, any truncated points will not\n        be restored exactly.\n\n        Parameters\n        ----------\n        X : array-like with shape [n_samples, n_features]\n            Input data that will be transformed.\n        \"\"\"\n        X = check_array(X, copy=self.copy)\n        X -= self.min_\n        X /= self.scale_\n        return X"
+    },
+    {
+      "id": "1949",
+      "code": "def closeEvent(self, e):\n        \"\"\"Qt slot when the window is closed.\"\"\"\n        self.emit('close_widget')\n        super(DockWidget, self).closeEvent(e)"
+    },
+    {
+      "id": "2016",
+      "code": "def extent(self):\n        \"\"\"Helper for matplotlib imshow\"\"\"\n        return (\n            self.intervals[1].pix1 - 0.5,\n            self.intervals[1].pix2 - 0.5,\n            self.intervals[0].pix1 - 0.5,\n            self.intervals[0].pix2 - 0.5,\n        )"
+    },
+    {
+      "id": "2025",
+      "code": "def fit_linear(X, y):\n    \"\"\"\n    Uses OLS to fit the regression.\n    \"\"\"\n    model = linear_model.LinearRegression()\n    model.fit(X, y)\n    return model"
+    },
+    {
+      "id": "2047",
+      "code": "def stop_at(iterable, idx):\n    \"\"\"Stops iterating before yielding the specified idx.\"\"\"\n    for i, item in enumerate(iterable):\n        if i == idx: return\n        yield item"
+    },
+    {
+      "id": "2083",
+      "code": "def is_valid(email):\n        \"\"\"Email address validation method.\n\n        :param email: Email address to be saved.\n        :type email: basestring\n        :returns: True if email address is correct, False otherwise.\n        :rtype: bool\n        \"\"\"\n        if isinstance(email, basestring) and EMAIL_RE.match(email):\n            return True\n        return False"
+    },
+    {
+      "id": "2095",
+      "code": "def time_range(from_=None, to=None):  # todo datetime conversion\n    \"\"\"\n    :param str from_:\n    :param str to:\n\n    :return: dict\n    \"\"\"\n    args = locals()\n    return {\n        k.replace('_', ''): v for k, v in args.items()\n    }"
+    },
+    {
+      "id": "2100",
+      "code": "def add_suffix(fullname, suffix):\n    \"\"\" Add suffix to a full file name\"\"\"\n    name, ext = os.path.splitext(fullname)\n    return name + '_' + suffix + ext"
+    },
+    {
+      "id": "2102",
+      "code": "def process_instance(self, instance):\n        self.log.debug(\"e = mc^2\")\n        self.log.info(\"About to fail..\")\n        self.log.warning(\"Failing.. soooon..\")\n        self.log.critical(\"Ok, you're done.\")\n        assert False, \"\"\"ValidateFailureMock was destined to fail..\n\nHere's some extended information about what went wrong.\n\nIt has quite the long string associated with it, including\na few newlines and a list.\n\n- Item 1\n- Item 2\n\n\"\"\""
+    },
+    {
+      "id": "2128",
+      "code": "def is_integer(obj):\n    \"\"\"Is this an integer.\n\n    :param object obj:\n    :return:\n    \"\"\"\n    if PYTHON3:\n        return isinstance(obj, int)\n    return isinstance(obj, (int, long))"
+    },
+    {
+      "id": "2140",
+      "code": "def allZero(buffer):\n    \"\"\"\n    Tries to determine if a buffer is empty.\n    \n    @type buffer: str\n    @param buffer: Buffer to test if it is empty.\n        \n    @rtype: bool\n    @return: C{True} if the given buffer is empty, i.e. full of zeros,\n        C{False} if it doesn't.\n    \"\"\"\n    allZero = True\n    for byte in buffer:\n        if byte != \"\\x00\":\n            allZero = False\n            break\n    return allZero"
+    },
+    {
+      "id": "2149",
+      "code": "def get_adjacent_matrix(self):\n        \"\"\"Get adjacency matrix.\n\n        Returns:\n            :param adj: adjacency matrix\n            :type adj: np.ndarray\n        \"\"\"\n        edges = self.edges\n        num_edges = len(edges) + 1\n        adj = np.zeros([num_edges, num_edges])\n\n        for k in range(num_edges - 1):\n            adj[edges[k].L, edges[k].R] = 1\n            adj[edges[k].R, edges[k].L] = 1\n\n        return adj"
+    },
+    {
+      "id": "2180",
+      "code": "def send_dir(self, local_path, remote_path, user='root'):\n        \"\"\"Upload a directory on the remote host.\n        \"\"\"\n        self.enable_user(user)\n        return self.ssh_pool.send_dir(user, local_path, remote_path)"
+    },
+    {
+      "id": "2203",
+      "code": "def tree(string, token=[WORD, POS, CHUNK, PNP, REL, ANCHOR, LEMMA]):\n    \"\"\" Transforms the output of parse() into a Text object.\n        The token parameter lists the order of tags in each token in the input string.\n    \"\"\"\n    return Text(string, token)"
+    },
+    {
+      "id": "2248",
+      "code": "def each_img(dir_path):\n    \"\"\"\n    Iterates through each image in the given directory. (not recursive)\n    :param dir_path: Directory path where images files are present\n    :return: Iterator to iterate through image files\n    \"\"\"\n    for fname in os.listdir(dir_path):\n        if fname.endswith('.jpg') or fname.endswith('.png') or fname.endswith('.bmp'):\n            yield fname"
+    },
+    {
+      "id": "2252",
+      "code": "def get_object_attrs(obj):\n    \"\"\"\n    Get the attributes of an object using dir.\n\n    This filters protected attributes\n    \"\"\"\n    attrs = [k for k in dir(obj) if not k.startswith('__')]\n    if not attrs:\n        attrs = dir(obj)\n    return attrs"
+    },
+    {
+      "id": "2288",
+      "code": "def once(func):\n    \"\"\"Runs a thing once and once only.\"\"\"\n    lock = threading.Lock()\n\n    def new_func(*args, **kwargs):\n        if new_func.called:\n            return\n        with lock:\n            if new_func.called:\n                return\n            rv = func(*args, **kwargs)\n            new_func.called = True\n            return rv\n\n    new_func = update_wrapper(new_func, func)\n    new_func.called = False\n    return new_func"
+    },
+    {
+      "id": "2291",
+      "code": "def unapostrophe(text):\n    \"\"\"Strip apostrophe and 's' from the end of a string.\"\"\"\n    text = re.sub(r'[%s]s?$' % ''.join(APOSTROPHES), '', text)\n    return text"
+    },
+    {
+      "id": "2328",
+      "code": "def get_randomized_guid_sample(self, item_count):\n        \"\"\" Fetch a subset of randomzied GUIDs from the whitelist \"\"\"\n        dataset = self.get_whitelist()\n        random.shuffle(dataset)\n        return dataset[:item_count]"
+    },
+    {
+      "id": "2344",
+      "code": "def boolean(flag):\n    \"\"\"\n    Convert string in boolean\n    \"\"\"\n    s = flag.lower()\n    if s in ('1', 'yes', 'true'):\n        return True\n    elif s in ('0', 'no', 'false'):\n        return False\n    raise ValueError('Unknown flag %r' % s)"
+    },
+    {
+      "id": "2346",
+      "code": "def _session_set(self, key, value):\n        \"\"\"\n        Saves a value to session.\n        \"\"\"\n\n        self.session[self._session_key(key)] = value"
+    },
+    {
+      "id": "2352",
+      "code": "def dropna(self):\n        \"\"\"Returns MultiIndex without any rows containing null values according to Baloo's convention.\n\n        Returns\n        -------\n        MultiIndex\n            MultiIndex with no null values.\n\n        \"\"\"\n        not_nas = [v.notna() for v in self.values]\n        and_filter = reduce(lambda x, y: x & y, not_nas)\n\n        return self[and_filter]"
+    },
+    {
+      "id": "2368",
+      "code": "def set_axis_options(self, row, column, text):\n        \"\"\"Set additionnal options as plain text.\"\"\"\n\n        subplot = self.get_subplot_at(row, column)\n        subplot.set_axis_options(text)"
+    },
+    {
+      "id": "2386",
+      "code": "def _root_mean_square_error(y, y_pred, w):\n    \"\"\"Calculate the root mean square error.\"\"\"\n    return np.sqrt(np.average(((y_pred - y) ** 2), weights=w))"
+    },
+    {
+      "id": "2427",
+      "code": "def _replace_file(path, content):\n  \"\"\"Writes a file if it doesn't already exist with the same content.\n\n  This is useful because cargo uses timestamps to decide whether to compile things.\"\"\"\n  if os.path.exists(path):\n    with open(path, 'r') as f:\n      if content == f.read():\n        print(\"Not overwriting {} because it is unchanged\".format(path), file=sys.stderr)\n        return\n\n  with open(path, 'w') as f:\n    f.write(content)"
+    },
+    {
+      "id": "2445",
+      "code": "def is_readable(filename):\n    \"\"\"Check if file is a regular file and is readable.\"\"\"\n    return os.path.isfile(filename) and os.access(filename, os.R_OK)"
+    },
+    {
+      "id": "2455",
+      "code": "def __hash__(self):\n        \"\"\"Return ``hash(self)``.\"\"\"\n        return hash((type(self), self.domain, self.range, self.partition))"
+    },
+    {
+      "id": "2458",
+      "code": "async def iso(self, source):\n        \"\"\"Convert to timestamp.\"\"\"\n        from datetime import datetime\n        unix_timestamp = int(source)\n        return datetime.fromtimestamp(unix_timestamp).isoformat()"
+    },
+    {
+      "id": "2501",
+      "code": "def get_process_handle(self):\n        \"\"\"\n        @rtype:  L{ProcessHandle}\n        @return: Process handle received from the system.\n            Returns C{None} if the handle is not available.\n        \"\"\"\n        # The handle doesn't need to be closed.\n        # See http://msdn.microsoft.com/en-us/library/ms681423(VS.85).aspx\n        hProcess = self.raw.u.CreateProcessInfo.hProcess\n        if hProcess in (0, win32.NULL, win32.INVALID_HANDLE_VALUE):\n            hProcess = None\n        else:\n            hProcess = ProcessHandle(hProcess, False, win32.PROCESS_ALL_ACCESS)\n        return hProcess"
+    },
+    {
+      "id": "2504",
+      "code": "def vectorize(values):\n    \"\"\"\n    Takes a value or list of values and returns a single result, joined by \",\"\n    if necessary.\n    \"\"\"\n    if isinstance(values, list):\n        return ','.join(str(v) for v in values)\n    return values"
+    },
+    {
+      "id": "2513",
+      "code": "def _write_color_ansi (fp, text, color):\n    \"\"\"Colorize text with given color.\"\"\"\n    fp.write(esc_ansicolor(color))\n    fp.write(text)\n    fp.write(AnsiReset)"
+    },
+    {
+      "id": "2520",
+      "code": "def cleanup_nodes(doc):\n    \"\"\"\n    Remove text nodes containing only whitespace\n    \"\"\"\n    for node in doc.documentElement.childNodes:\n        if node.nodeType == Node.TEXT_NODE and node.nodeValue.isspace():\n            doc.documentElement.removeChild(node)\n    return doc"
+    },
+    {
+      "id": "2524",
+      "code": "def normalize_text(text, line_len=80, indent=\"\"):\n    \"\"\"Wrap the text on the given line length.\"\"\"\n    return \"\\n\".join(\n        textwrap.wrap(\n            text, width=line_len, initial_indent=indent, subsequent_indent=indent\n        )\n    )"
+    },
+    {
+      "id": "2540",
+      "code": "def urlencoded(body, charset='ascii', **kwargs):\n    \"\"\"Converts query strings into native Python objects\"\"\"\n    return parse_query_string(text(body, charset=charset), False)"
+    },
+    {
+      "id": "2635",
+      "code": "def _transform_triple_numpy(x):\n    \"\"\"Transform triple index into a 1-D numpy array.\"\"\"\n    return np.array([x.head, x.relation, x.tail], dtype=np.int64)"
+    },
+    {
+      "id": "2648",
+      "code": "def set_scrollregion(self, event=None):\n        \"\"\" Set the scroll region on the canvas\"\"\"\n        self.canvas.configure(scrollregion=self.canvas.bbox('all'))"
+    },
+    {
+      "id": "2655",
+      "code": "def _maybe_to_categorical(array):\n    \"\"\"\n    Coerce to a categorical if a series is given.\n\n    Internal use ONLY.\n    \"\"\"\n    if isinstance(array, (ABCSeries, ABCCategoricalIndex)):\n        return array._values\n    elif isinstance(array, np.ndarray):\n        return Categorical(array)\n    return array"
+    },
+    {
+      "id": "2693",
+      "code": "def shutdown():\n    \"\"\"Manually shutdown the async API.\n\n    Cancels all related tasks and all the socket transportation.\n    \"\"\"\n    global handler, transport, protocol\n    if handler is not None:\n        handler.close()\n        transport.close()\n        handler = None\n        transport = None\n        protocol = None"
+    },
+    {
+      "id": "2717",
+      "code": "def correlation(df, rowvar=False):\n    \"\"\"\n    Calculate column-wise Pearson correlations using ``numpy.ma.corrcoef``\n\n    Input data is masked to ignore NaNs when calculating correlations. Data is returned as\n    a Pandas ``DataFrame`` of column_n x column_n dimensions, with column index copied to\n    both axes.\n\n    :param df: Pandas DataFrame\n    :return: Pandas DataFrame (n_columns x n_columns) of column-wise correlations\n    \"\"\"\n\n    # Create a correlation matrix for all correlations\n    # of the columns (filled with na for all values)\n    df = df.copy()\n    maskv = np.ma.masked_where(np.isnan(df.values), df.values)\n    cdf = np.ma.corrcoef(maskv, rowvar=False)\n    cdf = pd.DataFrame(np.array(cdf))\n    cdf.columns = df.columns\n    cdf.index = df.columns\n    cdf = cdf.sort_index(level=0, axis=1)\n    cdf = cdf.sort_index(level=0)\n    return cdf"
+    },
+    {
+      "id": "2729",
+      "code": "def get_readline_tail(self, n=10):\n        \"\"\"Get the last n items in readline history.\"\"\"\n        end = self.shell.readline.get_current_history_length() + 1\n        start = max(end-n, 1)\n        ghi = self.shell.readline.get_history_item\n        return [ghi(x) for x in range(start, end)]"
+    },
+    {
+      "id": "2762",
+      "code": "def replace_month_abbr_with_num(date_str, lang=DEFAULT_DATE_LANG):\n    \"\"\"Replace month strings occurrences with month number.\"\"\"\n    num, abbr = get_month_from_date_str(date_str, lang)\n    return re.sub(abbr, str(num), date_str, flags=re.IGNORECASE)"
+    },
+    {
+      "id": "2827",
+      "code": "def expandvars_dict(settings):\n    \"\"\"Expands all environment variables in a settings dictionary.\"\"\"\n    return dict(\n        (key, os.path.expandvars(value))\n        for key, value in settings.iteritems()\n    )"
+    },
+    {
+      "id": "2857",
+      "code": "def _mean_absolute_error(y, y_pred, w):\n    \"\"\"Calculate the mean absolute error.\"\"\"\n    return np.average(np.abs(y_pred - y), weights=w)"
+    },
+    {
+      "id": "2887",
+      "code": "def disable_stdout_buffering():\n    \"\"\"This turns off stdout buffering so that outputs are immediately\n    materialized and log messages show up before the program exits\"\"\"\n    stdout_orig = sys.stdout\n    sys.stdout = os.fdopen(sys.stdout.fileno(), 'w', 0)\n    # NOTE(brandyn): This removes the original stdout\n    return stdout_orig"
+    },
+    {
+      "id": "2936",
+      "code": "def _increment(self, *args):\n        \"\"\"Move the slider only by increment given by resolution.\"\"\"\n        value = self._var.get()\n        if self._resolution:\n            value = self._start + int(round((value - self._start) / self._resolution)) * self._resolution\n            self._var.set(value)\n        self.display_value(value)"
+    },
+    {
+      "id": "3030",
+      "code": "def colorize(string, color, *args, **kwargs):\n    \"\"\"\n    Implements string formatting along with color specified in colorama.Fore\n    \"\"\"\n    string = string.format(*args, **kwargs)\n    return color + string + colorama.Fore.RESET"
+    },
+    {
+      "id": "3048",
+      "code": "def json_obj_to_cursor(self, json):\n        \"\"\"(Deprecated) Converts a JSON object to a mongo db cursor\n\n        :param str json: A json string\n        :returns: dictionary with ObjectId type\n        :rtype: dict\n        \"\"\"\n        cursor = json_util.loads(json)\n        if \"id\" in json:\n            cursor[\"_id\"] = ObjectId(cursor[\"id\"])\n            del cursor[\"id\"]\n\n        return cursor"
+    },
+    {
+      "id": "3055",
+      "code": "def machine_info():\n    \"\"\"Retrieve core and memory information for the current machine.\n    \"\"\"\n    import psutil\n    BYTES_IN_GIG = 1073741824.0\n    free_bytes = psutil.virtual_memory().total\n    return [{\"memory\": float(\"%.1f\" % (free_bytes / BYTES_IN_GIG)), \"cores\": multiprocessing.cpu_count(),\n             \"name\": socket.gethostname()}]"
+    },
+    {
+      "id": "3127",
+      "code": "def split_comment(cls, code):\n        \"\"\" Removes comments (#...) from python code. \"\"\"\n        if '#' not in code: return code\n        #: Remove comments only (leave quoted strings as they are)\n        subf = lambda m: '' if m.group(0)[0]=='#' else m.group(0)\n        return re.sub(cls.re_pytokens, subf, code)"
+    },
+    {
+      "id": "3157",
+      "code": "def object_type_repr(obj):\n    \"\"\"Returns the name of the object's type.  For some recognized\n    singletons the name of the object is returned instead. (For\n    example for `None` and `Ellipsis`).\n    \"\"\"\n    if obj is None:\n        return 'None'\n    elif obj is Ellipsis:\n        return 'Ellipsis'\n    if obj.__class__.__module__ == '__builtin__':\n        name = obj.__class__.__name__\n    else:\n        name = obj.__class__.__module__ + '.' + obj.__class__.__name__\n    return '%s object' % name"
+    },
+    {
+      "id": "3178",
+      "code": "def copy_to_temp(object):\n    \"\"\"\n    Copy file-like object to temp file and return\n    path.\n    \"\"\"\n    temp_file = NamedTemporaryFile(delete=False)\n    _copy_and_close(object, temp_file)\n    return temp_file.name"
+    },
+    {
+      "id": "3189",
+      "code": "def fetch_hg_push_log(repo_name, repo_url):\n    \"\"\"\n    Run a HgPushlog etl process\n    \"\"\"\n    newrelic.agent.add_custom_parameter(\"repo_name\", repo_name)\n    process = HgPushlogProcess()\n    process.run(repo_url + '/json-pushes/?full=1&version=2', repo_name)"
+    },
+    {
+      "id": "3190",
+      "code": "def main():\n    \"\"\"\n    Commandline interface to average parameters.\n    \"\"\"\n    setup_main_logger(console=True, file_logging=False)\n    params = argparse.ArgumentParser(description=\"Averages parameters from multiple models.\")\n    arguments.add_average_args(params)\n    args = params.parse_args()\n    average_parameters(args)"
+    },
+    {
+      "id": "3205",
+      "code": "def sha1(s):\n    \"\"\" Returns a sha1 of the given string\n    \"\"\"\n    h = hashlib.new('sha1')\n    h.update(s)\n    return h.hexdigest()"
+    },
+    {
+      "id": "3223",
+      "code": "def sbessely(x, N):\n    \"\"\"Returns a vector of spherical bessel functions yn:\n\n        x:   The argument.\n        N:   values of n will run from 0 to N-1.\n\n    \"\"\"\n\n    out = np.zeros(N, dtype=np.float64)\n\n    out[0] = -np.cos(x) / x\n    out[1] = -np.cos(x) / (x ** 2) - np.sin(x) / x\n\n    for n in xrange(2, N):\n        out[n] = ((2.0 * n - 1.0) / x) * out[n - 1] - out[n - 2]\n\n    return out"
+    },
+    {
+      "id": "3262",
+      "code": "def timediff(time):\n    \"\"\"Return the difference in seconds between now and the given time.\"\"\"\n    now = datetime.datetime.utcnow()\n    diff = now - time\n    diff_sec = diff.total_seconds()\n    return diff_sec"
+    },
+    {
+      "id": "3320",
+      "code": "def access(self, accessor, timeout=None):\n        \"\"\"Return a result from an asyncio future.\"\"\"\n        if self.loop.is_running():\n            raise RuntimeError(\"Loop is already running\")\n        coro = asyncio.wait_for(accessor, timeout, loop=self.loop)\n        return self.loop.run_until_complete(coro)"
+    },
+    {
+      "id": "3331",
+      "code": "def lognormcdf(x, mu, tau):\n    \"\"\"Log-normal cumulative density function\"\"\"\n    x = np.atleast_1d(x)\n    return np.array(\n        [0.5 * (1 - flib.derf(-(np.sqrt(tau / 2)) * (np.log(y) - mu))) for y in x])"
+    },
+    {
+      "id": "3352",
+      "code": "def qubits(self):\n        \"\"\"Return a list of qubits as (QuantumRegister, index) pairs.\"\"\"\n        return [(v, i) for k, v in self.qregs.items() for i in range(v.size)]"
+    },
+    {
+      "id": "3368",
+      "code": "def partition_all(n, iterable):\n    \"\"\"Partition a list into equally sized pieces, including last smaller parts\n    http://stackoverflow.com/questions/5129102/python-equivalent-to-clojures-partition-all\n    \"\"\"\n    it = iter(iterable)\n    while True:\n        chunk = list(itertools.islice(it, n))\n        if not chunk:\n            break\n        yield chunk"
+    },
+    {
+      "id": "3374",
+      "code": "def parse_markdown(markdown_content, site_settings):\n    \"\"\"Parse markdown text to html.\n\n    :param markdown_content: Markdown text lists #TODO#\n    \"\"\"\n    markdown_extensions = set_markdown_extensions(site_settings)\n\n    html_content = markdown.markdown(\n        markdown_content,\n        extensions=markdown_extensions,\n    )\n\n    return html_content"
+    },
+    {
+      "id": "3388",
+      "code": "def dim_axis_label(dimensions, separator=', '):\n    \"\"\"\n    Returns an axis label for one or more dimensions.\n    \"\"\"\n    if not isinstance(dimensions, list): dimensions = [dimensions]\n    return separator.join([d.pprint_label for d in dimensions])"
+    },
+    {
+      "id": "3426",
+      "code": "def _open_text(fname, **kwargs):\n    \"\"\"On Python 3 opens a file in text mode by using fs encoding and\n    a proper en/decoding errors handler.\n    On Python 2 this is just an alias for open(name, 'rt').\n    \"\"\"\n    if PY3:\n        kwargs.setdefault('encoding', ENCODING)\n        kwargs.setdefault('errors', ENCODING_ERRS)\n    return open(fname, \"rt\", **kwargs)"
+    },
+    {
+      "id": "3433",
+      "code": "def add_parent(self, parent):\n        \"\"\"\n        Adds self as child of parent, then adds parent.\n        \"\"\"\n        parent.add_child(self)\n        self.parent = parent\n        return parent"
+    },
+    {
+      "id": "3465",
+      "code": "def array(self):\n        \"\"\"\n        The underlying array of shape (N, L, I)\n        \"\"\"\n        return numpy.array([self[sid].array for sid in sorted(self)])"
+    },
+    {
+      "id": "3467",
+      "code": "def from_series(series):\n        \"\"\"\n        Deseralize a PercentRankTransform the given pandas.Series, as returned\n        by `to_series()`.\n\n        Parameters\n        ----------\n        series : pandas.Series\n\n        Returns\n        -------\n        PercentRankTransform\n\n        \"\"\"\n        result = PercentRankTransform()\n        result.cdf = series.values\n        result.bin_edges = series.index.values[1:-1]\n        return result"
+    },
+    {
+      "id": "3474",
+      "code": "def create_run_logfile(folder):\n    \"\"\"Create a 'run.log' within folder. This file contains the time of the\n       latest successful run.\n    \"\"\"\n    with open(os.path.join(folder, \"run.log\"), \"w\") as f:\n        datestring = datetime.datetime.utcnow().strftime(\"%Y-%m-%d %H:%M:%S\")\n        f.write(\"timestamp: '%s'\" % datestring)"
+    },
+    {
+      "id": "3479",
+      "code": "def indent(s, spaces=4):\n    \"\"\"\n    Inserts `spaces` after each string of new lines in `s`\n    and before the start of the string.\n    \"\"\"\n    new = re.sub('(\\n+)', '\\\\1%s' % (' ' * spaces), s)\n    return (' ' * spaces) + new.strip()"
+    },
+    {
+      "id": "3494",
+      "code": "def error_rate(predictions, labels):\n  \"\"\"Return the error rate based on dense predictions and 1-hot labels.\"\"\"\n  return 100.0 - (\n      100.0 *\n      np.sum(np.argmax(predictions, 1) == np.argmax(labels, 1)) /\n      predictions.shape[0])"
+    },
+    {
+      "id": "3496",
+      "code": "def human__decision_tree():\n    \"\"\" Decision Tree\n    \"\"\"\n\n    # build data\n    N = 1000000\n    M = 3\n    X = np.zeros((N,M))\n    X.shape\n    y = np.zeros(N)\n    X[0, 0] = 1\n    y[0] = 8\n    X[1, 1] = 1\n    y[1] = 8\n    X[2, 0:2] = 1\n    y[2] = 4\n\n    # fit model\n    xor_model = sklearn.tree.DecisionTreeRegressor(max_depth=2)\n    xor_model.fit(X, y)\n\n    return xor_model"
+    },
+    {
+      "id": "3505",
+      "code": "def parse_date(s):\n    \"\"\"Fast %Y-%m-%d parsing.\"\"\"\n    try:\n        return datetime.date(int(s[:4]), int(s[5:7]), int(s[8:10]))\n    except ValueError:  # other accepted format used in one-day data set\n        return datetime.datetime.strptime(s, '%d %B %Y').date()"
+    },
+    {
+      "id": "3510",
+      "code": "def name2rgb(hue):\n    \"\"\"Originally used to calculate color based on module name.\n    \"\"\"\n    r, g, b = colorsys.hsv_to_rgb(hue / 360.0, .8, .7)\n    return tuple(int(x * 256) for x in [r, g, b])"
+    },
+    {
+      "id": "3549",
+      "code": "def create_db(app, appbuilder):\n    \"\"\"\n        Create all your database objects (SQLAlchemy specific).\n    \"\"\"\n    from flask_appbuilder.models.sqla import Base\n\n    _appbuilder = import_application(app, appbuilder)\n    engine = _appbuilder.get_session.get_bind(mapper=None, clause=None)\n    Base.metadata.create_all(engine)\n    click.echo(click.style(\"DB objects created\", fg=\"green\"))"
+    },
+    {
+      "id": "3581",
+      "code": "def dot_v2(vec1, vec2):\n    \"\"\"Return the dot product of two vectors\"\"\"\n\n    return vec1.x * vec2.x + vec1.y * vec2.y"
+    },
+    {
+      "id": "3594",
+      "code": "def chunked_list(_list, _chunk_size=50):\n    \"\"\"\n    Break lists into small lists for processing:w\n    \"\"\"\n    for i in range(0, len(_list), _chunk_size):\n        yield _list[i:i + _chunk_size]"
+    },
+    {
+      "id": "3612",
+      "code": "def fourier_series(x, f, n=0):\n    \"\"\"\n    Returns a symbolic fourier series of order `n`.\n\n    :param n: Order of the fourier series.\n    :param x: Independent variable\n    :param f: Frequency of the fourier series\n    \"\"\"\n    # Make the parameter objects for all the terms\n    a0, *cos_a = parameters(','.join(['a{}'.format(i) for i in range(0, n + 1)]))\n    sin_b = parameters(','.join(['b{}'.format(i) for i in range(1, n + 1)]))\n    # Construct the series\n    series = a0 + sum(ai * cos(i * f * x) + bi * sin(i * f * x)\n                     for i, (ai, bi) in enumerate(zip(cos_a, sin_b), start=1))\n    return series"
+    },
+    {
+      "id": "3622",
+      "code": "def add_header(self, name, value):\n        \"\"\" Add an additional response header, not removing duplicates. \"\"\"\n        self._headers.setdefault(_hkey(name), []).append(_hval(value))"
+    },
+    {
+      "id": "3624",
+      "code": "def random_alphanum(length):\n    \"\"\"\n    Return a random string of ASCII letters and digits.\n\n    :param int length: The length of string to return\n    :returns: A random string\n    :rtype: str\n    \"\"\"\n    charset = string.ascii_letters + string.digits\n    return random_string(length, charset)"
+    },
+    {
+      "id": "3626",
+      "code": "def ancestors(self, node):\n        \"\"\"Returns set of the ancestors of a node as DAGNodes.\"\"\"\n        if isinstance(node, int):\n            warnings.warn('Calling ancestors() with a node id is deprecated,'\n                          ' use a DAGNode instead',\n                          DeprecationWarning, 2)\n            node = self._id_to_node[node]\n\n        return nx.ancestors(self._multi_graph, node)"
+    },
+    {
+      "id": "3692",
+      "code": "def _possibly_convert_objects(values):\n    \"\"\"Convert arrays of datetime.datetime and datetime.timedelta objects into\n    datetime64 and timedelta64, according to the pandas convention.\n    \"\"\"\n    return np.asarray(pd.Series(values.ravel())).reshape(values.shape)"
+    },
+    {
+      "id": "3702",
+      "code": "def to_dotfile(G: nx.DiGraph, filename: str):\n    \"\"\" Output a networkx graph to a DOT file. \"\"\"\n    A = to_agraph(G)\n    A.write(filename)"
+    },
+    {
+      "id": "3713",
+      "code": "def time2seconds(t):\n    \"\"\"Returns seconds since 0h00.\"\"\"\n    return t.hour * 3600 + t.minute * 60 + t.second + float(t.microsecond) / 1e6"
+    },
+    {
+      "id": "3715",
+      "code": "def mouse_get_pos():\n    \"\"\"\n\n    :return:\n    \"\"\"\n    p = POINT()\n    AUTO_IT.AU3_MouseGetPos(ctypes.byref(p))\n    return p.x, p.y"
+    },
+    {
+      "id": "3721",
+      "code": "def _connection_failed(self, error=\"Error not specified!\"):\n        \"\"\"Clean up after connection failure detected.\"\"\"\n        if not self._error:\n            LOG.error(\"Connection failed: %s\", str(error))\n            self._error = error"
+    },
+    {
+      "id": "3745",
+      "code": "def _prtfmt(self, item_id, dashes):\n        \"\"\"Print object information using a namedtuple and a format pattern.\"\"\"\n        ntprt = self.id2nt[item_id]\n        dct = ntprt._asdict()\n        self.prt.write('{DASHES:{N}}'.format(\n            DASHES=self.fmt_dashes.format(DASHES=dashes, ID=self.nm2prtfmt['ID'].format(**dct)),\n            N=self.dash_len))\n        self.prt.write(\"{INFO}\\n\".format(INFO=self.nm2prtfmt['ITEM'].format(**dct)))"
+    },
+    {
+      "id": "3746",
+      "code": "def imp_print(self, text, end):\n\t\t\"\"\"Directly send utf8 bytes to stdout\"\"\"\n\t\tsys.stdout.write((text + end).encode(\"utf-8\"))"
+    },
+    {
+      "id": "3807",
+      "code": "def unbroadcast_numpy_to(array, shape):\n  \"\"\"Reverse the broadcasting operation.\n\n  Args:\n    array: An array.\n    shape: A shape that could have been broadcasted to the shape of array.\n\n  Returns:\n    Array with dimensions summed to match `shape`.\n  \"\"\"\n  axis = create_unbroadcast_axis(shape, numpy.shape(array))\n  return numpy.reshape(numpy.sum(array, axis=axis), shape)"
+    },
+    {
+      "id": "3818",
+      "code": "def save_cache(data, filename):\n    \"\"\"Save cookies to a file.\"\"\"\n    with open(filename, 'wb') as handle:\n        pickle.dump(data, handle)"
+    },
+    {
+      "id": "3828",
+      "code": "def to_monthly(series, method='ffill', how='end'):\n    \"\"\"\n    Convenience method that wraps asfreq_actual\n    with 'M' param (method='ffill', how='end').\n    \"\"\"\n    return series.asfreq_actual('M', method=method, how=how)"
+    },
+    {
+      "id": "3835",
+      "code": "def open(self, flag=\"c\"):\n        \"\"\"Open handle\n\n        set protocol=2 to fix python3\n\n        .. versionadded:: 1.3.1\n        \"\"\"\n        return shelve.open(os.path.join(gettempdir(), self.index), flag=flag, protocol=2)"
+    },
+    {
+      "id": "3842",
+      "code": "def _return_comma_list(self, l):\n        \"\"\" get a list and return a string with comma separated list values\n        Examples ['to', 'ta'] will return 'to,ta'.\n        \"\"\"\n        if isinstance(l, (text_type, int)):\n            return l\n\n        if not isinstance(l, list):\n            raise TypeError(l, ' should be a list of integers, \\\nnot {0}'.format(type(l)))\n\n        str_ids = ','.join(str(i) for i in l)\n\n        return str_ids"
+    },
+    {
+      "id": "3857",
+      "code": "def save(self, *args, **kwargs):\n        \"\"\"Saves an animation\n\n        A wrapper around :meth:`matplotlib.animation.Animation.save`\n        \"\"\"\n        self.timeline.index -= 1  # required for proper starting point for save\n        self.animation.save(*args, **kwargs)"
+    },
+    {
+      "id": "3862",
+      "code": "def measure_string(self, text, fontname, fontsize, encoding=0):\n        \"\"\"Measure length of a string for a Base14 font.\"\"\"\n        return _fitz.Tools_measure_string(self, text, fontname, fontsize, encoding)"
+    },
+    {
+      "id": "3925",
+      "code": "def changed(self, *value):\n        \"\"\"Checks whether the value has changed since the last call.\"\"\"\n        if self._last_checked_value != value:\n            self._last_checked_value = value\n            return True\n        return False"
+    },
+    {
+      "id": "3942",
+      "code": "def build(self, **kwargs):\n        \"\"\"Build the lexer.\"\"\"\n        self.lexer = ply.lex.lex(object=self, **kwargs)"
+    },
+    {
+      "id": "3956",
+      "code": "def askopenfilename(**kwargs):\n    \"\"\"Return file name(s) from Tkinter's file open dialog.\"\"\"\n    try:\n        from Tkinter import Tk\n        import tkFileDialog as filedialog\n    except ImportError:\n        from tkinter import Tk, filedialog\n    root = Tk()\n    root.withdraw()\n    root.update()\n    filenames = filedialog.askopenfilename(**kwargs)\n    root.destroy()\n    return filenames"
+    },
+    {
+      "id": "3959",
+      "code": "def reversed_lines(path):\n    \"\"\"Generate the lines of file in reverse order.\"\"\"\n    with open(path, 'r') as handle:\n        part = ''\n        for block in reversed_blocks(handle):\n            for c in reversed(block):\n                if c == '\\n' and part:\n                    yield part[::-1]\n                    part = ''\n                part += c\n        if part: yield part[::-1]"
+    },
+    {
+      "id": "3962",
+      "code": "def apply(self, node):\n        \"\"\" Apply transformation and return if an update happened. \"\"\"\n        new_node = self.run(node)\n        return self.update, new_node"
+    },
+    {
+      "id": "4018",
+      "code": "def get_last_week_range(weekday_start=\"Sunday\"):\n    \"\"\" Gets the date for the first and the last day of the previous complete week.\n\n    :param weekday_start: Either \"Monday\" or \"Sunday\", indicating the first day of the week.\n    :returns: A tuple containing two date objects, for the first and the last day of the week\n              respectively.\n    \"\"\"\n    today = date.today()\n    # Get the first day of the past complete week.\n    start_of_week = snap_to_beginning_of_week(today, weekday_start) - timedelta(weeks=1)\n    end_of_week = start_of_week + timedelta(days=6)\n    return (start_of_week, end_of_week)"
+    },
+    {
+      "id": "4022",
+      "code": "def _check_fields(self, x, y):\n\t\t\"\"\"\n\t\tCheck x and y fields parameters and initialize\n\t\t\"\"\"\n\t\tif x is None:\n\t\t\tif self.x is None:\n\t\t\t\tself.err(\n\t\t\t\t\tself._check_fields,\n\t\t\t\t\t\"X field is not set: please specify a parameter\")\n\t\t\t\treturn\n\t\t\tx = self.x\n\t\tif y is None:\n\t\t\tif self.y is None:\n\t\t\t\tself.err(\n\t\t\t\t\tself._check_fields,\n\t\t\t\t\t\"Y field is not set: please specify a parameter\")\n\t\t\t\treturn\n\t\t\ty = self.y\n\t\treturn x, y"
+    },
+    {
+      "id": "4032",
+      "code": "def has_edit_permission(self, request):\n        \"\"\" Can edit this object \"\"\"\n        return request.user.is_authenticated and request.user.is_active and request.user.is_staff"
+    },
+    {
+      "id": "4070",
+      "code": "def set_terminate_listeners(stream):\n    \"\"\"Die on SIGTERM or SIGINT\"\"\"\n\n    def stop(signum, frame):\n        terminate(stream.listener)\n\n    # Installs signal handlers for handling SIGINT and SIGTERM\n    # gracefully.\n    signal.signal(signal.SIGINT, stop)\n    signal.signal(signal.SIGTERM, stop)"
+    },
+    {
+      "id": "4094",
+      "code": "def cleanup():\n    \"\"\"Cleanup the output directory\"\"\"\n    if _output_dir and os.path.exists(_output_dir):\n        log.msg_warn(\"Cleaning up output directory at '{output_dir}' ...\"\n                     .format(output_dir=_output_dir))\n        if not _dry_run:\n            shutil.rmtree(_output_dir)"
+    },
+    {
+      "id": "4149",
+      "code": "def __str__(self):\n    \"\"\"Returns a pretty-printed string for this object.\"\"\"\n    return 'Output name: \"%s\" watts: %d type: \"%s\" id: %d' % (\n        self._name, self._watts, self._output_type, self._integration_id)"
+    },
+    {
+      "id": "4150",
+      "code": "def _pad(self):\n    \"\"\"Pads the output with an amount of indentation appropriate for the number of open element.\n\n    This method does nothing if the indent value passed to the constructor is falsy.\n    \"\"\"\n    if self._indent:\n      self.whitespace(self._indent * len(self._open_elements))"
+    },
+    {
+      "id": "4155",
+      "code": "def normalize(data):\n    \"\"\"Normalize the data to be in the [0, 1] range.\n\n    :param data:\n    :return: normalized data\n    \"\"\"\n    out_data = data.copy()\n\n    for i, sample in enumerate(out_data):\n        out_data[i] /= sum(out_data[i])\n\n    return out_data"
+    },
+    {
+      "id": "4156",
+      "code": "def caller_locals():\n    \"\"\"Get the local variables in the caller's frame.\"\"\"\n    import inspect\n    frame = inspect.currentframe()\n    try:\n        return frame.f_back.f_back.f_locals\n    finally:\n        del frame"
+    },
+    {
+      "id": "4210",
+      "code": "def asMaskedArray(self):\n        \"\"\" Creates converts to a masked array\n        \"\"\"\n        return ma.masked_array(data=self.data, mask=self.mask, fill_value=self.fill_value)"
+    },
+    {
+      "id": "4233",
+      "code": "def ComplementEquivalence(*args, **kwargs):\n    \"\"\"Change x != y to not(x == y).\"\"\"\n    return ast.Complement(\n        ast.Equivalence(*args, **kwargs), **kwargs)"
+    },
+    {
+      "id": "4241",
+      "code": "def PopAttributeContainer(self):\n    \"\"\"Pops a serialized attribute container from the list.\n\n    Returns:\n      bytes: serialized attribute container data.\n    \"\"\"\n    try:\n      serialized_data = self._list.pop(0)\n      self.data_size -= len(serialized_data)\n      return serialized_data\n\n    except IndexError:\n      return None"
+    },
+    {
+      "id": "4258",
+      "code": "def print_runs(query):\n    \"\"\" Print all rows in this result query. \"\"\"\n\n    if query is None:\n        return\n\n    for tup in query:\n        print((\"{0} @ {1} - {2} id: {3} group: {4}\".format(\n            tup.end, tup.experiment_name, tup.project_name,\n            tup.experiment_group, tup.run_group)))"
+    },
+    {
+      "id": "4261",
+      "code": "def _stream_docker_logs(self):\n        \"\"\"Stream stdout and stderr from the task container to this\n        process's stdout and stderr, respectively.\n        \"\"\"\n        thread = threading.Thread(target=self._stderr_stream_worker)\n        thread.start()\n        for line in self.docker_client.logs(self.container, stdout=True,\n                                            stderr=False, stream=True):\n            sys.stdout.write(line)\n        thread.join()"
+    },
+    {
+      "id": "4290",
+      "code": "def localeselector():\n    \"\"\"Default locale selector used in abilian applications.\"\"\"\n    # if a user is logged in, use the locale from the user settings\n    user = getattr(g, \"user\", None)\n    if user is not None:\n        locale = getattr(user, \"locale\", None)\n        if locale:\n            return locale\n\n    # Otherwise, try to guess the language from the user accept header the browser\n    # transmits.  By default we support en/fr. The best match wins.\n    return request.accept_languages.best_match(\n        current_app.config[\"BABEL_ACCEPT_LANGUAGES\"]\n    )"
+    },
+    {
+      "id": "4305",
+      "code": "def escape_link(url):\n    \"\"\"Remove dangerous URL schemes like javascript: and escape afterwards.\"\"\"\n    lower_url = url.lower().strip('\\x00\\x1a \\n\\r\\t')\n    for scheme in _scheme_blacklist:\n        if lower_url.startswith(scheme):\n            return ''\n    return escape(url, quote=True, smart_amp=False)"
+    },
+    {
+      "id": "4320",
+      "code": "def functions(self):\n        \"\"\"\n        A list of functions declared or defined in this module.\n        \"\"\"\n        return [v for v in self.globals.values()\n                if isinstance(v, values.Function)]"
+    },
+    {
+      "id": "4329",
+      "code": "def set_left_to_right(self):\n        \"\"\"Set text direction left to right.\"\"\"\n        self.displaymode |= LCD_ENTRYLEFT\n        self.write8(LCD_ENTRYMODESET | self.displaymode)"
+    },
+    {
+      "id": "4364",
+      "code": "def fval(self, instance):\n        \"\"\"return the raw value that this property is holding internally for instance\"\"\"\n        try:\n            val = instance.__dict__[self.instance_field_name]\n        except KeyError as e:\n            #raise AttributeError(str(e))\n            val = None\n\n        return val"
+    },
+    {
+      "id": "4421",
+      "code": "def create_env(env_file):\n    \"\"\"Create environ dictionary from current os.environ and\n    variables got from given `env_file`\"\"\"\n\n    environ = {}\n    with open(env_file, 'r') as f:\n        for line in f.readlines():\n            line = line.rstrip(os.linesep)\n            if '=' not in line:\n                continue\n            if line.startswith('#'):\n                continue\n            key, value = line.split('=', 1)\n            environ[key] = parse_value(value)\n    return environ"
+    },
+    {
+      "id": "4486",
+      "code": "def compute_centroid(points):\n    \"\"\" Computes the centroid of set of points\n\n    Args:\n        points (:obj:`list` of :obj:`Point`)\n    Returns:\n        :obj:`Point`\n    \"\"\"\n    lats = [p[1] for p in points]\n    lons = [p[0] for p in points]\n    return Point(np.mean(lats), np.mean(lons), None)"
+    },
+    {
+      "id": "4516",
+      "code": "def token(name):\n    \"\"\"Marker for a token\n\n    :param str name: Name of tokenizer\n    \"\"\"\n\n    def wrap(f):\n        tokenizers.append((name, f))\n        return f\n\n    return wrap"
+    },
+    {
+      "id": "4535",
+      "code": "def url(viewname, *args, **kwargs):\n    \"\"\"Helper for Django's ``reverse`` in templates.\"\"\"\n    return reverse(viewname, args=args, kwargs=kwargs)"
+    },
+    {
+      "id": "4545",
+      "code": "def update_scale(self, value):\n        \"\"\" updates the scale of all actors in the plotter \"\"\"\n        self.plotter.set_scale(self.x_slider_group.value,\n                               self.y_slider_group.value,\n                               self.z_slider_group.value)"
+    },
+    {
+      "id": "4551",
+      "code": "def rmfile(path):\n    \"\"\"Ensure file deleted also on *Windows* where read-only files need special treatment.\"\"\"\n    if osp.isfile(path):\n        if is_win:\n            os.chmod(path, 0o777)\n        os.remove(path)"
+    },
+    {
+      "id": "4553",
+      "code": "def _has_fr_route(self):\n        \"\"\"Encapsulating the rules for whether the request was to a Flask endpoint\"\"\"\n        # 404's, 405's, which might not have a url_rule\n        if self._should_use_fr_error_handler():\n            return True\n        # for all other errors, just check if FR dispatched the route\n        if not request.url_rule:\n            return False\n        return self.owns_endpoint(request.url_rule.endpoint)"
+    },
+    {
+      "id": "4566",
+      "code": "def ruler_line(self, widths, linetype='-'):\n        \"\"\"Generates a ruler line for separating rows from each other\"\"\"\n        cells = []\n        for w in widths:\n            cells.append(linetype * (w+2))\n        return '+' + '+'.join(cells) + '+'"
+    },
+    {
+      "id": "4656",
+      "code": "def _records_commit(record_ids):\n    \"\"\"Commit all records.\"\"\"\n    for record_id in record_ids:\n        record = Record.get_record(record_id)\n        record.commit()"
+    },
+    {
+      "id": "4762",
+      "code": "def encode_to_shape(inputs, shape, scope):\n  \"\"\"Encode the given tensor to given image shape.\"\"\"\n  with tf.variable_scope(scope, reuse=tf.AUTO_REUSE):\n    w, h = shape[1], shape[2]\n    x = inputs\n    x = tfl.flatten(x)\n    x = tfl.dense(x, w * h, activation=None, name=\"enc_dense\")\n    x = tf.reshape(x, (-1, w, h, 1))\n    return x"
+    },
+    {
+      "id": "4765",
+      "code": "def join(self):\n        \"\"\"Joins the coordinator thread and all worker threads.\"\"\"\n        for thread in self.worker_threads:\n            thread.join()\n        WorkerThread.join(self)"
+    },
+    {
+      "id": "4768",
+      "code": "def load_object_at_path(path):\n    \"\"\"Load an object from disk at explicit path\"\"\"\n    with open(path, 'r') as f:\n        data = _deserialize(f.read())\n        return aadict(data)"
+    },
+    {
+      "id": "4771",
+      "code": "def setup_environment():\n    \"\"\"Set up neccessary environment variables\n\n    This appends all path of sys.path to the python path\n    so mayapy will find all installed modules.\n    We have to make sure, that we use maya libs instead of\n    libs of the virtual env. So we insert all the libs for mayapy\n    first.\n\n    :returns: None\n    :rtype: None\n    :raises: None\n    \"\"\"\n    osinter = ostool.get_interface()\n    pypath = osinter.get_maya_envpath()\n    for p in sys.path:\n        pypath = os.pathsep.join((pypath, p))\n    os.environ['PYTHONPATH'] = pypath"
+    },
+    {
+      "id": "4822",
+      "code": "def async_update(self, event):\n        \"\"\"New event for light.\n\n        Check that state is part of event.\n        Signal that light has updated state.\n        \"\"\"\n        self.update_attr(event.get('state', {}))\n        super().async_update(event)"
+    },
+    {
+      "id": "4833",
+      "code": "def _process_and_sort(s, force_ascii, full_process=True):\n    \"\"\"Return a cleaned string with token sorted.\"\"\"\n    # pull tokens\n    ts = utils.full_process(s, force_ascii=force_ascii) if full_process else s\n    tokens = ts.split()\n\n    # sort tokens and join\n    sorted_string = u\" \".join(sorted(tokens))\n    return sorted_string.strip()"
+    },
+    {
+      "id": "4838",
+      "code": "def flipwritable(fn, mode=None):\n    \"\"\"\n    Flip the writability of a file and return the old mode. Returns None\n    if the file is already writable.\n    \"\"\"\n    if os.access(fn, os.W_OK):\n        return None\n    old_mode = os.stat(fn).st_mode\n    os.chmod(fn, stat.S_IWRITE | old_mode)\n    return old_mode"
+    },
+    {
+      "id": "4876",
+      "code": "def map_tree(visitor, tree):\n    \"\"\"Apply function to nodes\"\"\"\n    newn = [map_tree(visitor, node) for node in tree.nodes]\n    return visitor(tree, newn)"
+    },
+    {
+      "id": "4884",
+      "code": "def show(self):\n        \"\"\" Ensure the widget is shown.\n        Calling this method will also set the widget visibility to True.\n        \"\"\"\n        self.visible = True\n        if self.proxy_is_active:\n            self.proxy.ensure_visible()"
+    },
+    {
+      "id": "4887",
+      "code": "def angle(vec1, vec2):\n    \"\"\"Returns the angle between two vectors\"\"\"\n    dot_vec = dot(vec1, vec2)\n    mag1 = vec1.length()\n    mag2 = vec2.length()\n    result = dot_vec / (mag1 * mag2)\n    return math.acos(result)"
+    },
+    {
+      "id": "4903",
+      "code": "def _check_surrounded_by_space(self, tokens, i):\n        \"\"\"Check that a binary operator is surrounded by exactly one space.\"\"\"\n        self._check_space(tokens, i, (_MUST, _MUST))"
+    },
+    {
+      "id": "4910",
+      "code": "def RMS_energy(frames):\n    \"\"\"Computes the RMS energy of frames\"\"\"\n    f = frames.flatten()\n    return N.sqrt(N.mean(f * f))"
+    },
+    {
+      "id": "4912",
+      "code": "def reduce_freqs(freqlist):\n    \"\"\"\n    Add up a list of freq counts to get the total counts.\n    \"\"\"\n    allfreqs = np.zeros_like(freqlist[0])\n    for f in freqlist:\n        allfreqs += f\n    return allfreqs"
+    },
+    {
+      "id": "4923",
+      "code": "def empty(self, name, **kwargs):\n        \"\"\"Create an array. Keyword arguments as per\n        :func:`zarr.creation.empty`.\"\"\"\n        return self._write_op(self._empty_nosync, name, **kwargs)"
+    },
+    {
+      "id": "4935",
+      "code": "def get_month_namedays(self, month=None):\n        \"\"\"Return names as a tuple based on given month.\n        If no month given, use current one\"\"\"\n        if month is None:\n            month = datetime.now().month\n        return self.NAMEDAYS[month-1]"
+    },
+    {
+      "id": "4951",
+      "code": "def _get_file_sha1(file):\n    \"\"\"Return the SHA1 hash of the given a file-like object as ``file``.\n    This will seek the file back to 0 when it's finished.\n\n    \"\"\"\n    bits = file.read()\n    file.seek(0)\n    h = hashlib.new('sha1', bits).hexdigest()\n    return h"
+    },
+    {
+      "id": "4962",
+      "code": "def parse_float(float_str):\n    \"\"\"Parse a string of the form 305.48b into a Python float.\n       The terminal letter, if present, indicates e.g. billions.\"\"\"\n    factor = __get_factor(float_str)\n    if factor != 1:\n        float_str = float_str[:-1]\n\n    try:\n        return float(float_str.replace(',', '')) * factor\n    except ValueError:\n        return None"
+    },
+    {
+      "id": "4965",
+      "code": "def _check_task_id(self, context):\n        \"\"\"\n        Gets the returned Celery result from the Airflow task\n        ID provided to the sensor, and returns True if the\n        celery result has been finished execution.\n\n        :param context: Airflow's execution context\n        :type context: dict\n        :return: True if task has been executed, otherwise False\n        :rtype: bool\n        \"\"\"\n        ti = context['ti']\n        celery_result = ti.xcom_pull(task_ids=self.target_task_id)\n        return celery_result.ready()"
+    },
+    {
+      "id": "4972",
+      "code": "def reopen(self):\n        \"\"\"Reopen the tough connection.\n\n        It will not complain if the connection cannot be reopened.\n\n        \"\"\"\n        try:\n            self._con.reopen()\n        except Exception:\n            if self._transcation:\n                self._transaction = False\n                try:\n                    self._con.query('rollback')\n                except Exception:\n                    pass\n        else:\n            self._transaction = False\n            self._closed = False\n            self._setsession()\n            self._usage = 0"
+    },
+    {
+      "id": "4977",
+      "code": "def _find_value(key, *args):\n    \"\"\"Find a value for 'key' in any of the objects given as 'args'\"\"\"\n    for arg in args:\n        v = _get_value(arg, key)\n        if v is not None:\n            return v"
+    },
+    {
+      "id": "4989",
+      "code": "def pagerank_limit_push(s, r, w_i, a_i, push_node, rho):\n    \"\"\"\n    Performs a random step without a self-loop.\n    \"\"\"\n    # Calculate the A and B quantities to infinity\n    A_inf = rho*r[push_node]\n    B_inf = (1-rho)*r[push_node]\n\n    # Update approximate Pagerank and residual vectors\n    s[push_node] += A_inf\n    r[push_node] = 0.0\n\n    # Update residual vector at push node's adjacent nodes\n    r[a_i] += B_inf * w_i"
+    },
+    {
+      "id": "4991",
+      "code": "def _get_binary_from_ipv4(self, ip_addr):\n        \"\"\"Converts IPv4 address to binary form.\"\"\"\n\n        return struct.unpack(\"!L\", socket.inet_pton(socket.AF_INET,\n                                                    ip_addr))[0]"
+    },
+    {
+      "id": "4995",
+      "code": "def _validate_input_data(self, data, request):\n        \"\"\" Validate input data.\n\n        :param request: the HTTP request\n        :param data: the parsed data\n        :return: if validation is performed and succeeds the data is converted\n                 into whatever format the validation uses (by default Django's\n                 Forms) If not, the data is returned unchanged.\n        :raises: HttpStatusCodeError if data is not valid\n        \"\"\"\n\n        validator = self._get_input_validator(request)\n        if isinstance(data, (list, tuple)):\n            return map(validator.validate, data)\n        else:\n            return validator.validate(data)"
+    },
+    {
+      "id": "5004",
+      "code": "def _validate(data, schema, ac_schema_safe=True, **options):\n    \"\"\"\n    See the descritpion of :func:`validate` for more details of parameters and\n    return value.\n\n    Validate target object 'data' with given schema object.\n    \"\"\"\n    try:\n        jsonschema.validate(data, schema, **options)\n\n    except (jsonschema.ValidationError, jsonschema.SchemaError,\n            Exception) as exc:\n        if ac_schema_safe:\n            return (False, str(exc))  # Validation was failed.\n        raise\n\n    return (True, '')"
+    },
+    {
+      "id": "5009",
+      "code": "def get_groups(self, username):\n        \"\"\"Get all groups of a user\"\"\"\n        username = ldap.filter.escape_filter_chars(self._byte_p2(username))\n        userdn = self._get_user(username, NO_ATTR)\n\n        searchfilter = self.group_filter_tmpl % {\n            'userdn': userdn,\n            'username': username\n        }\n\n        groups = self._search(searchfilter, NO_ATTR, self.groupdn)\n        ret = []\n        for entry in groups:\n            ret.append(self._uni(entry[0]))\n        return ret"
+    },
+    {
+      "id": "5030",
+      "code": "def comments(self):\n    \"\"\"The AST comments.\"\"\"\n    if self._comments is None:\n      self._comments = [c for c in self.grammar.children if c.is_type(TokenType.comment)]\n    return self._comments"
+    },
+    {
+      "id": "5053",
+      "code": "def PythonPercentFormat(format_str):\n  \"\"\"Use Python % format strings as template format specifiers.\"\"\"\n\n  if format_str.startswith('printf '):\n    fmt = format_str[len('printf '):]\n    return lambda value: fmt % value\n  else:\n    return None"
+    },
+    {
+      "id": "5074",
+      "code": "def paragraph(separator='\\n\\n', wrap_start='', wrap_end='',\n              html=False, sentences_quantity=3):\n    \"\"\"Return a random paragraph.\"\"\"\n    return paragraphs(quantity=1, separator=separator, wrap_start=wrap_start,\n                      wrap_end=wrap_end, html=html,\n                      sentences_quantity=sentences_quantity)"
+    },
+    {
+      "id": "5088",
+      "code": "def print_fatal_results(results, level=0):\n    \"\"\"Print fatal errors that occurred during validation runs.\n    \"\"\"\n    print_level(logger.critical, _RED + \"[X] Fatal Error: %s\", level, results.error)"
+    },
+    {
+      "id": "5130",
+      "code": "def timestamping_validate(data, schema):\n    \"\"\"\n    Custom validation function which inserts a timestamp for when the\n    validation occurred\n    \"\"\"\n    jsonschema.validate(data, schema)\n    data['timestamp'] = str(time.time())"
+    },
+    {
+      "id": "5142",
+      "code": "def __init__(self, response):\n        \"\"\"Initialize a ResponseException instance.\n\n        :param response: A requests.response instance.\n\n        \"\"\"\n        self.response = response\n        super(ResponseException, self).__init__(\n            \"received {} HTTP response\".format(response.status_code)\n        )"
+    },
+    {
+      "id": "5166",
+      "code": "def block_view(arr, block=(3, 3)):\n    \"\"\"Provide a 2D block view to 2D array.\n\n    No error checking made. Therefore meaningful (as implemented) only for\n    blocks strictly compatible with the shape of A.\n\n    \"\"\"\n\n    # simple shape and strides computations may seem at first strange\n    # unless one is able to recognize the 'tuple additions' involved ;-)\n    shape = (arr.shape[0] // block[0], arr.shape[1] // block[1]) + block\n    strides = (block[0] * arr.strides[0], block[1] * arr.strides[1]) + arr.strides\n    return ast(arr, shape=shape, strides=strides)"
+    },
+    {
+      "id": "5183",
+      "code": "def _rescale_array(self, array, scale, zero):\n        \"\"\"\n        Scale the input array\n        \"\"\"\n        if scale != 1.0:\n            sval = numpy.array(scale, dtype=array.dtype)\n            array *= sval\n        if zero != 0.0:\n            zval = numpy.array(zero, dtype=array.dtype)\n            array += zval"
+    },
+    {
+      "id": "5189",
+      "code": "def __getattr__(self, *args, **kwargs):\n        \"\"\"\n        Magic method dispatcher\n        \"\"\"\n\n        return xmlrpc.client._Method(self.__request, *args, **kwargs)"
+    },
+    {
+      "id": "5194",
+      "code": "def is_cached(self, url):\n        \"\"\"Checks if specified URL is cached.\"\"\"\n        try:\n            return True if url in self.cache else False\n        except TypeError:\n            return False"
+    },
+    {
+      "id": "5236",
+      "code": "def vectorsToMatrix(aa, bb):\n    \"\"\"\n    Performs the vector multiplication of the elements of two vectors, constructing the 3x3 matrix.\n    :param aa: One vector of size 3\n    :param bb: Another vector of size 3\n    :return: A 3x3 matrix M composed of the products of the elements of aa and bb :\n     M_ij = aa_i * bb_j\n    \"\"\"\n    MM = np.zeros([3, 3], np.float)\n    for ii in range(3):\n        for jj in range(3):\n            MM[ii, jj] = aa[ii] * bb[jj]\n    return MM"
+    },
+    {
+      "id": "5260",
+      "code": "def this_week():\n        \"\"\" Return start and end date of the current week. \"\"\"\n        since = TODAY + delta(weekday=MONDAY(-1))\n        until = since + delta(weeks=1)\n        return Date(since), Date(until)"
+    },
+    {
+      "id": "5286",
+      "code": "def prt_nts(data_nts, prtfmt=None, prt=sys.stdout, nt_fields=None, **kws):\n    \"\"\"Print list of namedtuples into a table using prtfmt.\"\"\"\n    prt_txt(prt, data_nts, prtfmt, nt_fields, **kws)"
+    },
+    {
+      "id": "5289",
+      "code": "def lambda_failure_response(*args):\n        \"\"\"\n        Helper function to create a Lambda Failure Response\n\n        :return: A Flask Response\n        \"\"\"\n        response_data = jsonify(ServiceErrorResponses._LAMBDA_FAILURE)\n        return make_response(response_data, ServiceErrorResponses.HTTP_STATUS_CODE_502)"
+    },
+    {
+      "id": "5293",
+      "code": "def list_of(cls):\n    \"\"\"\n    Returns a function that checks that each element in a\n    list is of a specific type.\n    \"\"\"\n    return lambda l: isinstance(l, list) and all(isinstance(x, cls) for x in l)"
+    },
+    {
+      "id": "5304",
+      "code": "def fetch(table, cols=\"*\", where=(), group=\"\", order=(), limit=(), **kwargs):\n    \"\"\"Convenience wrapper for database SELECT and fetch all.\"\"\"\n    return select(table, cols, where, group, order, limit, **kwargs).fetchall()"
+    },
+    {
+      "id": "5323",
+      "code": "def _reload(self, force=False):\n        \"\"\"Reloads the configuration from the file and environment variables. Useful if using\n        `os.environ` instead of this class' `set_env` method, or if the underlying configuration\n        file is changed externally.\n        \"\"\"\n        self._config_map = dict()\n        self._registered_env_keys = set()\n        self.__reload_sources(force)\n        self.__load_environment_keys()\n        self.verify()\n        self._clear_memoization()"
+    },
+    {
+      "id": "5365",
+      "code": "def stop_refresh(self):\n        \"\"\"Stop redrawing the canvas at the previously set timed interval.\n        \"\"\"\n        self.logger.debug(\"stopping timed refresh\")\n        self.rf_flags['done'] = True\n        self.rf_timer.clear()"
+    },
+    {
+      "id": "5451",
+      "code": "def generate_user_token(self, user, salt=None):\n        \"\"\"Generates a unique token associated to the user\n        \"\"\"\n        return self.token_serializer.dumps(str(user.id), salt=salt)"
+    },
+    {
+      "id": "5475",
+      "code": "def input_dir(self):\n        \"\"\"\n        :returns: absolute path to where the job.ini is\n        \"\"\"\n        return os.path.abspath(os.path.dirname(self.inputs['job_ini']))"
+    },
+    {
+      "id": "5508",
+      "code": "def __run_spark_submit(lane_yaml, dist_dir, spark_home, spark_args, silent):\n    \"\"\"\n    Submits the packaged application to spark using a `spark-submit` subprocess\n\n    Parameters\n    ----------\n    lane_yaml (str): Path to the YAML lane definition file\n    dist_dir (str): Path to the directory where the packaged code is located\n    spark_args (str): String of any additional spark config args to be passed when submitting\n    silent (bool): Flag indicating whether job output should be printed to console\n    \"\"\"\n    # spark-submit binary\n    cmd = ['spark-submit' if spark_home is None else os.path.join(spark_home, 'bin/spark-submit')]\n\n    # Supplied spark arguments\n    if spark_args:\n        cmd += spark_args\n\n    # Packaged App & lane\n    cmd += ['--py-files', 'libs.zip,_framework.zip,tasks.zip', 'main.py']\n    cmd += ['--lane', lane_yaml]\n\n    logging.info('Submitting to Spark')\n    logging.debug(str(cmd))\n\n    # Submit\n    devnull = open(os.devnull, 'w')\n    outp = {'stderr': STDOUT, 'stdout': devnull} if silent else {}\n    call(cmd, cwd=dist_dir, env=MY_ENV, **outp)\n    devnull.close()"
+    },
+    {
+      "id": "5515",
+      "code": "def convert_timezone(obj, timezone):\n    \"\"\"Convert `obj` to the timezone `timezone`.\n\n    Parameters\n    ----------\n    obj : datetime.date or datetime.datetime\n\n    Returns\n    -------\n    type(obj)\n    \"\"\"\n    if timezone is None:\n        return obj.replace(tzinfo=None)\n    return pytz.timezone(timezone).localize(obj)"
+    },
+    {
+      "id": "5539",
+      "code": "def list_view_changed(self, widget, event, data=None):\n        \"\"\"\n        Function shows last rows.\n        \"\"\"\n        adj = self.scrolled_window.get_vadjustment()\n        adj.set_value(adj.get_upper() - adj.get_page_size())"
+    },
+    {
+      "id": "5542",
+      "code": "def get_period_last_3_months() -> str:\n    \"\"\" Returns the last week as a period string \"\"\"\n    today = Datum()\n    today.today()\n\n    # start_date = today - timedelta(weeks=13)\n    start_date = today.clone()\n    start_date.subtract_months(3)\n\n    period = get_period(start_date.date, today.date)\n    return period"
+    },
+    {
+      "id": "5551",
+      "code": "def list_depth(list_, func=max, _depth=0):\n    \"\"\"\n    Returns the deepest level of nesting within a list of lists\n\n    Args:\n       list_  : a nested listlike object\n       func   : depth aggregation strategy (defaults to max)\n       _depth : internal var\n\n    Example:\n        >>> # ENABLE_DOCTEST\n        >>> from utool.util_list import *  # NOQA\n        >>> list_ = [[[[[1]]], [3]], [[1], [3]], [[1], [3]]]\n        >>> result = (list_depth(list_, _depth=0))\n        >>> print(result)\n\n    \"\"\"\n    depth_list = [list_depth(item, func=func, _depth=_depth + 1)\n                  for item in  list_ if util_type.is_listlike(item)]\n    if len(depth_list) > 0:\n        return func(depth_list)\n    else:\n        return _depth"
+    },
+    {
+      "id": "5568",
+      "code": "def getDimensionForImage(filename, maxsize):\n    \"\"\"Return scaled image size in (width, height) format.\n    The scaling preserves the aspect ratio.\n    If PIL is not found returns None.\"\"\"\n    try:\n        from PIL import Image\n    except ImportError:\n        return None\n    img = Image.open(filename)\n    width, height = img.size\n    if width > maxsize[0] or height > maxsize[1]:\n        img.thumbnail(maxsize)\n        out.info(\"Downscaled display size from %s to %s\" % ((width, height), img.size))\n    return img.size"
+    },
+    {
+      "id": "5578",
+      "code": "def last_location_of_minimum(x):\n    \"\"\"\n    Returns the last location of the minimal value of x.\n    The position is calculated relatively to the length of x.\n\n    :param x: the time series to calculate the feature of\n    :type x: numpy.ndarray\n    :return: the value of this feature\n    :return type: float\n    \"\"\"\n    x = np.asarray(x)\n    return 1.0 - np.argmin(x[::-1]) / len(x) if len(x) > 0 else np.NaN"
+    },
+    {
+      "id": "5581",
+      "code": "def valid_date(x: str) -> bool:\n    \"\"\"\n    Retrun ``True`` if ``x`` is a valid YYYYMMDD date;\n    otherwise return ``False``.\n    \"\"\"\n    try:\n        if x != dt.datetime.strptime(x, DATE_FORMAT).strftime(DATE_FORMAT):\n            raise ValueError\n        return True\n    except ValueError:\n        return False"
+    },
+    {
+      "id": "5584",
+      "code": "def indexes_equal(a: Index, b: Index) -> bool:\n    \"\"\"\n    Are two indexes equal? Checks by comparing ``str()`` versions of them.\n    (AM UNSURE IF THIS IS ENOUGH.)\n    \"\"\"\n    return str(a) == str(b)"
+    },
+    {
+      "id": "5589",
+      "code": "def is_unicode(string):\n    \"\"\"Validates that the object itself is some kinda string\"\"\"\n    str_type = str(type(string))\n\n    if str_type.find('str') > 0 or str_type.find('unicode') > 0:\n        return True\n\n    return False"
+    },
+    {
+      "id": "5603",
+      "code": "def try_cast_int(s):\n    \"\"\"(str) -> int\n    All the digits in a given string are concatenated and converted into a single number.\n    \"\"\"\n    try:\n        temp = re.findall('\\d', str(s))\n        temp = ''.join(temp)\n        return int(temp)\n    except:\n        return s"
+    },
+    {
+      "id": "5626",
+      "code": "def debugTreePrint(node,pfx=\"->\"):\n  \"\"\"Purely a debugging aid: Ascii-art picture of a tree descended from node\"\"\"\n  print pfx,node.item\n  for c in node.children:\n    debugTreePrint(c,\"  \"+pfx)"
+    },
+    {
+      "id": "5635",
+      "code": "async def parallel_results(future_map: Sequence[Tuple]) -> Dict:\n    \"\"\"\n    Run parallel execution of futures and return mapping of their results to the provided keys.\n    Just a neat shortcut around ``asyncio.gather()``\n\n    :param future_map: Keys to futures mapping, e.g.: ( ('nav', get_nav()), ('content, get_content()) )\n    :return: Dict with futures results mapped to keys {'nav': {1:2}, 'content': 'xyz'}\n    \"\"\"\n    ctx_methods = OrderedDict(future_map)\n    fs = list(ctx_methods.values())\n    results = await asyncio.gather(*fs)\n    results = {\n        key: results[idx] for idx, key in enumerate(ctx_methods.keys())\n    }\n    return results"
+    },
+    {
+      "id": "5637",
+      "code": "def __replace_all(repls: dict, input: str) -> str:\n    \"\"\" Replaces from a string **input** all the occurrences of some\n    symbols according to mapping **repls**.\n\n    :param dict repls: where #key is the old character and\n    #value is the one to substitute with;\n    :param str input: original string where to apply the\n    replacements;\n    :return: *(str)* the string with the desired characters replaced\n    \"\"\"\n    return re.sub('|'.join(re.escape(key) for key in repls.keys()),\n                  lambda k: repls[k.group(0)], input)"
+    },
+    {
+      "id": "5639",
+      "code": "def bytes_hack(buf):\n    \"\"\"\n    Hacky workaround for old installs of the library on systems without python-future that were\n    keeping the 2to3 update from working after auto-update.\n    \"\"\"\n    ub = None\n    if sys.version_info > (3,):\n        ub = buf\n    else:\n        ub = bytes(buf)\n\n    return ub"
+    },
+    {
+      "id": "5644",
+      "code": "def _(f, x):\n    \"\"\"\n    filter for dict, note `f` should have signature: `f::key->value->bool`\n    \"\"\"\n    return {k: v for k, v in x.items() if f(k, v)}"
+    },
+    {
+      "id": "5650",
+      "code": "def genfirstvalues(cursor: Cursor, arraysize: int = 1000) \\\n        -> Generator[Any, None, None]:\n    \"\"\"\n    Generate the first value in each row.\n\n    Args:\n        cursor: the cursor\n        arraysize: split fetches into chunks of this many records\n\n    Yields:\n        the first value of each row\n    \"\"\"\n    return (row[0] for row in genrows(cursor, arraysize))"
+    },
+    {
+      "id": "5666",
+      "code": "def _kbhit_unix() -> bool:\n    \"\"\"\n    Under UNIX: is a keystroke available?\n    \"\"\"\n    dr, dw, de = select.select([sys.stdin], [], [], 0)\n    return dr != []"
+    },
+    {
+      "id": "5667",
+      "code": "def get_last_weekday_in_month(year, month, weekday):\n        \"\"\"Get the last weekday in a given month. e.g:\n\n        >>> # the last monday in Jan 2013\n        >>> Calendar.get_last_weekday_in_month(2013, 1, MON)\n        datetime.date(2013, 1, 28)\n        \"\"\"\n        day = date(year, month, monthrange(year, month)[1])\n        while True:\n            if day.weekday() == weekday:\n                break\n            day = day - timedelta(days=1)\n        return day"
+    },
+    {
+      "id": "5670",
+      "code": "def year(date):\n    \"\"\" Returns the year.\n\n    :param date:\n        The string date with this format %m/%d/%Y\n    :type date:\n        String\n\n    :returns:\n        int\n\n    :example:\n        >>> year('05/1/2015')\n        2015\n    \"\"\"\n    try:\n        fmt = '%m/%d/%Y'\n        return datetime.strptime(date, fmt).timetuple().tm_year\n    except ValueError:\n        return 0"
+    },
+    {
+      "id": "5672",
+      "code": "def _cnx_is_empty(in_file):\n    \"\"\"Check if cnr or cns files are empty (only have a header)\n    \"\"\"\n    with open(in_file) as in_handle:\n        for i, line in enumerate(in_handle):\n            if i > 0:\n                return False\n    return True"
+    },
+    {
+      "id": "5677",
+      "code": "def truncate_string(value, max_width=None):\n    \"\"\"Truncate string values.\"\"\"\n    if isinstance(value, text_type) and max_width is not None and len(value) > max_width:\n        return value[:max_width]\n    return value"
+    },
+    {
+      "id": "5680",
+      "code": "def count(self, elem):\n        \"\"\"\n        Return the number of elements equal to elem present in the queue\n\n        >>> pdeque([1, 2, 1]).count(1)\n        2\n        \"\"\"\n        return self._left_list.count(elem) + self._right_list.count(elem)"
+    },
+    {
+      "id": "5694",
+      "code": "def url_host(url: str) -> str:\n    \"\"\"\n    Parses hostname from URL.\n    :param url: URL\n    :return: hostname\n    \"\"\"\n    from urllib.parse import urlparse\n    res = urlparse(url)\n    return res.netloc.split(':')[0] if res.netloc else ''"
+    },
+    {
+      "id": "5708",
+      "code": "def to_bytes(data: Any) -> bytearray:\n    \"\"\"\n    Convert anything to a ``bytearray``.\n    \n    See\n    \n    - http://stackoverflow.com/questions/7585435/best-way-to-convert-string-to-bytes-in-python-3\n    - http://stackoverflow.com/questions/10459067/how-to-convert-my-bytearrayb-x9e-x18k-x9a-to-something-like-this-x9e-x1\n    \"\"\"  # noqa\n    if isinstance(data, int):\n        return bytearray([data])\n    return bytearray(data, encoding='latin-1')"
+    },
+    {
+      "id": "5717",
+      "code": "def binary(length):\n    \"\"\"\n        returns a a random string that represent a binary representation\n\n    :param length: number of bits\n    \"\"\"\n    num = randint(1, 999999)\n    mask = '0' * length\n    return (mask + ''.join([str(num >> i & 1) for i in range(7, -1, -1)]))[-length:]"
+    },
+    {
+      "id": "5719",
+      "code": "def delete(self, endpoint: str, **kwargs) -> dict:\n        \"\"\"HTTP DELETE operation to API endpoint.\"\"\"\n\n        return self._request('DELETE', endpoint, **kwargs)"
+    },
+    {
+      "id": "5724",
+      "code": "def flatten_multidict(multidict):\n    \"\"\"Return flattened dictionary from ``MultiDict``.\"\"\"\n    return dict([(key, value if len(value) > 1 else value[0])\n                 for (key, value) in multidict.iterlists()])"
+    },
+    {
+      "id": "5733",
+      "code": "def get_system_drives():\n    \"\"\"\n    Get the available drive names on the system. Always returns a list.\n    \"\"\"\n    drives = []\n    if os.name == 'nt':\n        import ctypes\n        bitmask = ctypes.windll.kernel32.GetLogicalDrives()\n        letter = ord('A')\n        while bitmask > 0:\n            if bitmask & 1:\n                name = chr(letter) + ':' + os.sep\n                if os.path.isdir(name):\n                    drives.append(name)\n            bitmask >>= 1\n            letter += 1\n    else:\n        current_drive = get_drive(os.getcwd())\n        if current_drive:\n            drive = current_drive\n        else:\n            drive = os.sep\n        drives.append(drive)\n\n    return drives"
+    },
+    {
+      "id": "5743",
+      "code": "def find_duplicates(l: list) -> set:\n    \"\"\"\n    Return the duplicates in a list.\n\n    The function relies on\n    https://stackoverflow.com/questions/9835762/find-and-list-duplicates-in-a-list .\n    Parameters\n    ----------\n    l : list\n        Name\n\n    Returns\n    -------\n    set\n        Duplicated values\n\n    >>> find_duplicates([1,2,3])\n    set()\n    >>> find_duplicates([1,2,1])\n    {1}\n    \"\"\"\n    return set([x for x in l if l.count(x) > 1])"
+    },
+    {
+      "id": "5746",
+      "code": "def csv_to_numpy(string_like, dtype=None):  # type: (str) -> np.array\n    \"\"\"Convert a CSV object to a numpy array.\n\n    Args:\n        string_like (str): CSV string.\n        dtype (dtype, optional):  Data type of the resulting array. If None, the dtypes will be determined by the\n                                        contents of each column, individually. This argument can only be used to\n                                        'upcast' the array.  For downcasting, use the .astype(t) method.\n    Returns:\n        (np.array): numpy array\n    \"\"\"\n    stream = StringIO(string_like)\n    return np.genfromtxt(stream, dtype=dtype, delimiter=',')"
+    },
+    {
+      "id": "5779",
+      "code": "def assign_parent(node: astroid.node_classes.NodeNG) -> astroid.node_classes.NodeNG:\n    \"\"\"return the higher parent which is not an AssignName, Tuple or List node\n    \"\"\"\n    while node and isinstance(node, (astroid.AssignName, astroid.Tuple, astroid.List)):\n        node = node.parent\n    return node"
+    },
+    {
+      "id": "5842",
+      "code": "def _gauss(mean: int, sigma: int) -> int:\n        \"\"\"\n        Creates a variation from a base value\n\n        Args:\n            mean: base value\n            sigma: gaussian sigma\n\n        Returns: random value\n\n        \"\"\"\n        return int(random.gauss(mean, sigma))"
+    },
+    {
+      "id": "5904",
+      "code": "def factorial(n, mod=None):\n    \"\"\"Calculates factorial iteratively.\n    If mod is not None, then return (n! % mod)\n    Time Complexity - O(n)\"\"\"\n    if not (isinstance(n, int) and n >= 0):\n        raise ValueError(\"'n' must be a non-negative integer.\")\n    if mod is not None and not (isinstance(mod, int) and mod > 0):\n        raise ValueError(\"'mod' must be a positive integer\")\n    result = 1\n    if n == 0:\n        return 1\n    for i in range(2, n+1):\n        result *= i\n        if mod:\n            result %= mod\n    return result"
+    },
+    {
+      "id": "5953",
+      "code": "def check_oneof(**kwargs):\n    \"\"\"Raise ValueError if more than one keyword argument is not none.\n\n    Args:\n        kwargs (dict): The keyword arguments sent to the function.\n\n    Returns: None\n\n    Raises:\n        ValueError: If more than one entry in kwargs is not none.\n    \"\"\"\n    # Sanity check: If no keyword arguments were sent, this is fine.\n    if not kwargs:\n        return None\n\n    not_nones = [val for val in kwargs.values() if val is not None]\n    if len(not_nones) > 1:\n        raise ValueError('Only one of {fields} should be set.'.format(\n            fields=', '.join(sorted(kwargs.keys())),\n        ))"
+    },
+    {
+      "id": "5961",
+      "code": "def GetAllPixelColors(self) -> ctypes.Array:\n        \"\"\"\n        Return `ctypes.Array`, an iterable array of int values in argb.\n        \"\"\"\n        return self.GetPixelColorsOfRect(0, 0, self.Width, self.Height)"
+    },
+    {
+      "id": "5981",
+      "code": "def capitalize(string):\n    \"\"\"Capitalize a sentence.\n\n    Parameters\n    ----------\n    string : `str`\n        String to capitalize.\n\n    Returns\n    -------\n    `str`\n        Capitalized string.\n\n    Examples\n    --------\n    >>> capitalize('worD WORD WoRd')\n    'Word word word'\n    \"\"\"\n    if not string:\n        return string\n    if len(string) == 1:\n        return string.upper()\n    return string[0].upper() + string[1:].lower()"
+    },
+    {
+      "id": "5985",
+      "code": "def argsort_k_smallest(x, k):\n    \"\"\" Return no more than ``k`` indices of smallest values. \"\"\"\n    if k == 0:\n        return np.array([], dtype=np.intp)\n    if k is None or k >= len(x):\n        return np.argsort(x)\n    indices = np.argpartition(x, k)[:k]\n    values = x[indices]\n    return indices[np.argsort(values)]"
+    },
+    {
+      "id": "6007",
+      "code": "def _RetryRequest(self, timeout=None, **request_args):\n    \"\"\"Retry the request a few times before we determine it failed.\n\n    Sometimes the frontend becomes loaded and issues a 500 error to throttle the\n    clients. We wait Client.error_poll_min seconds between each attempt to back\n    off the frontend. Note that this does not affect any timing algorithm in the\n    client itself which is controlled by the Timer() class.\n\n    Args:\n      timeout: Timeout for retry.\n      **request_args: Args to the requests.request call.\n\n    Returns:\n      a tuple of duration, urllib.request.urlopen response.\n    \"\"\"\n    while True:\n      try:\n        now = time.time()\n        if not timeout:\n          timeout = config.CONFIG[\"Client.http_timeout\"]\n\n        result = requests.request(**request_args)\n        # By default requests doesn't raise on HTTP error codes.\n        result.raise_for_status()\n\n        # Requests does not always raise an exception when an incorrect response\n        # is received. This fixes that behaviour.\n        if not result.ok:\n          raise requests.RequestException(response=result)\n\n        return time.time() - now, result\n\n      # Catch any exceptions that dont have a code (e.g. socket.error).\n      except IOError as e:\n        self.consecutive_connection_errors += 1\n        # Request failed. If we connected successfully before we attempt a few\n        # connections before we determine that it really failed. This might\n        # happen if the front end is loaded and returns a few throttling 500\n        # messages.\n        if self.active_base_url is not None:\n          # Propagate 406 immediately without retrying, as 406 is a valid\n          # response that indicates a need for enrollment.\n          response = getattr(e, \"response\", None)\n          if getattr(response, \"status_code\", None) == 406:\n            raise\n\n          if self.consecutive_connection_errors >= self.retry_error_limit:\n            # We tried several times but this really did not work, just fail it.\n            logging.info(\n                \"Too many connection errors to %s, retrying another URL\",\n                self.active_base_url)\n            self.active_base_url = None\n            raise e\n\n          # Back off hard to allow the front end to recover.\n          logging.debug(\n              \"Unable to connect to frontend. Backing off %s seconds.\",\n              self.error_poll_min)\n          self.Wait(self.error_poll_min)\n\n        # We never previously connected, maybe the URL/proxy is wrong? Just fail\n        # right away to allow callers to try a different URL.\n        else:\n          raise e"
+    },
+    {
+      "id": "6025",
+      "code": "def bulk_load_docs(es, docs):\n    \"\"\"Bulk load docs\n\n    Args:\n        es: elasticsearch handle\n        docs: Iterator of doc objects - includes index_name\n    \"\"\"\n\n    chunk_size = 200\n\n    try:\n        results = elasticsearch.helpers.bulk(es, docs, chunk_size=chunk_size)\n        log.debug(f\"Elasticsearch documents loaded: {results[0]}\")\n\n        # elasticsearch.helpers.parallel_bulk(es, terms, chunk_size=chunk_size, thread_count=4)\n        if len(results[1]) > 0:\n            log.error(\"Bulk load errors {}\".format(results))\n    except elasticsearch.ElasticsearchException as e:\n        log.error(\"Indexing error: {}\\n\".format(e))"
+    },
+    {
+      "id": "6088",
+      "code": "def assert_or_raise(stmt: bool, exception: Exception,\n                    *exception_args, **exception_kwargs) -> None:\n  \"\"\"\n  If the statement is false, raise the given exception.\n  \"\"\"\n  if not stmt:\n    raise exception(*exception_args, **exception_kwargs)"
+    },
+    {
+      "id": "6100",
+      "code": "def access_token(self):\n        \"\"\" WeChat access token \"\"\"\n        access_token = self.session.get(self.access_token_key)\n        if access_token:\n            if not self.expires_at:\n                # user provided access_token, just return it\n                return access_token\n\n            timestamp = time.time()\n            if self.expires_at - timestamp > 60:\n                return access_token\n\n        self.fetch_access_token()\n        return self.session.get(self.access_token_key)"
+    },
+    {
+      "id": "6111",
+      "code": "def moving_average(arr: np.ndarray, n: int = 3) -> np.ndarray:\n    \"\"\" Calculate the moving overage over an array.\n\n    Algorithm from: https://stackoverflow.com/a/14314054\n\n    Args:\n        arr (np.ndarray): Array over which to calculate the moving average.\n        n (int): Number of elements over which to calculate the moving average. Default: 3\n    Returns:\n        np.ndarray: Moving average calculated over n.\n    \"\"\"\n    ret = np.cumsum(arr, dtype=float)\n    ret[n:] = ret[n:] - ret[:-n]\n    return ret[n - 1:] / n"
+    },
+    {
+      "id": "6131",
+      "code": "def build(ctx):\n    \"\"\"Build documentation as HTML.\n\n    The build HTML site is located in the ``doc/_build/html`` directory\n    of the package.\n    \"\"\"\n    return_code = run_sphinx(ctx.obj['root_dir'])\n    if return_code > 0:\n        sys.exit(return_code)"
+    },
+    {
+      "id": "6135",
+      "code": "def command(self, cmd, *args):\n        \"\"\"\n        Sends a command and an (optional) sequence of arguments through to the\n        delegated serial interface. Note that the arguments are passed through\n        as data.\n        \"\"\"\n        self._serial_interface.command(cmd)\n        if len(args) > 0:\n            self._serial_interface.data(list(args))"
+    },
+    {
+      "id": "6144",
+      "code": "def urljoin(*args):\n    \"\"\"\n    Joins given arguments into a url, removing duplicate slashes\n    Thanks http://stackoverflow.com/a/11326230/1267398\n\n    >>> urljoin('/lol', '///lol', '/lol//')\n    '/lol/lol/lol'\n    \"\"\"\n    value = \"/\".join(map(lambda x: str(x).strip('/'), args))\n    return \"/{}\".format(value)"
+    },
+    {
+      "id": "6154",
+      "code": "def _extension(modpath: str) -> setuptools.Extension:\n    \"\"\"Make setuptools.Extension.\"\"\"\n    return setuptools.Extension(modpath, [modpath.replace(\".\", \"/\") + \".py\"])"
+    },
+    {
+      "id": "6159",
+      "code": "def remove_leading_zeros(num: str) -> str:\n    \"\"\"\n    Strips zeros while handling -, M, and empty strings\n    \"\"\"\n    if not num:\n        return num\n    if num.startswith('M'):\n        ret = 'M' + num[1:].lstrip('0')\n    elif num.startswith('-'):\n        ret = '-' + num[1:].lstrip('0')\n    else:\n        ret = num.lstrip('0')\n    return '0' if ret in ('', 'M', '-') else ret"
+    },
+    {
+      "id": "6165",
+      "code": "def fix_missing(df, col, name, na_dict):\n    \"\"\" Fill missing data in a column of df with the median, and add a {name}_na column\n    which specifies if the data was missing.\n    Parameters:\n    -----------\n    df: The data frame that will be changed.\n    col: The column of data to fix by filling in missing data.\n    name: The name of the new filled column in df.\n    na_dict: A dictionary of values to create na's of and the value to insert. If\n        name is not a key of na_dict the median will fill any missing data. Also\n        if name is not a key of na_dict and there is no missing data in col, then\n        no {name}_na column is not created.\n    Examples:\n    ---------\n    >>> df = pd.DataFrame({'col1' : [1, np.NaN, 3], 'col2' : [5, 2, 2]})\n    >>> df\n       col1 col2\n    0     1    5\n    1   nan    2\n    2     3    2\n    >>> fix_missing(df, df['col1'], 'col1', {})\n    >>> df\n       col1 col2 col1_na\n    0     1    5   False\n    1     2    2    True\n    2     3    2   False\n    >>> df = pd.DataFrame({'col1' : [1, np.NaN, 3], 'col2' : [5, 2, 2]})\n    >>> df\n       col1 col2\n    0     1    5\n    1   nan    2\n    2     3    2\n    >>> fix_missing(df, df['col2'], 'col2', {})\n    >>> df\n       col1 col2\n    0     1    5\n    1   nan    2\n    2     3    2\n    >>> df = pd.DataFrame({'col1' : [1, np.NaN, 3], 'col2' : [5, 2, 2]})\n    >>> df\n       col1 col2\n    0     1    5\n    1   nan    2\n    2     3    2\n    >>> fix_missing(df, df['col1'], 'col1', {'col1' : 500})\n    >>> df\n       col1 col2 col1_na\n    0     1    5   False\n    1   500    2    True\n    2     3    2   False\n    \"\"\"\n    if is_numeric_dtype(col):\n        if pd.isnull(col).sum() or (name in na_dict):\n            df[name+'_na'] = pd.isnull(col)\n            filler = na_dict[name] if name in na_dict else col.median()\n            df[name] = col.fillna(filler)\n            na_dict[name] = filler\n    return na_dict"
+    },
+    {
+      "id": "6173",
+      "code": "def page_align_content_length(length):\n    # type: (int) -> int\n    \"\"\"Compute page boundary alignment\n    :param int length: content length\n    :rtype: int\n    :return: aligned byte boundary\n    \"\"\"\n    mod = length % _PAGEBLOB_BOUNDARY\n    if mod != 0:\n        return length + (_PAGEBLOB_BOUNDARY - mod)\n    return length"
+    },
+    {
+      "id": "6183",
+      "code": "def sections(self) -> list:\n        \"\"\"List of sections.\"\"\"\n        self.config.read(self.filepath)\n        return self.config.sections()"
+    },
+    {
+      "id": "6217",
+      "code": "def _centroids(n_clusters: int, points: List[List[float]]) -> List[List[float]]:\n    \"\"\" Return n_clusters centroids of points\n    \"\"\"\n\n    k_means = KMeans(n_clusters=n_clusters)\n    k_means.fit(points)\n\n    closest, _ = pairwise_distances_argmin_min(k_means.cluster_centers_, points)\n\n    return list(map(list, np.array(points)[closest.tolist()]))"
+    },
+    {
+      "id": "6221",
+      "code": "def get_all_args(fn) -> list:\n    \"\"\"\n    Returns a list of all arguments for the function fn.\n\n    >>> def foo(x, y, z=100): return x + y + z\n    >>> get_all_args(foo)\n    ['x', 'y', 'z']\n    \"\"\"\n    sig = inspect.signature(fn)\n    return list(sig.parameters)"
+    }
+  ]
+}

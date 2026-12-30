@@ -239,7 +239,8 @@ Reckon **an hour per ~1400 files** on 8 cores. Things to know:
   branch), after `devctx serve --stop`. 0.10 writes a symbol graph a 0.9 index
   lacks; until then `index_status` says `extractor_stale: true`, the old graph
   tools answer the 0.9 way with a `warning`, and `traverse`, `repo_map` and
-  `skeleton` answer an error asking for it. Hooks and incremental runs never
+  `skeleton` answer an error asking for it. `compress` still answers: it
+  parses the work tree and skips ranking when the graph is missing. Hooks and incremental runs never
   clear it. Thanks to the vector reuse above it costs parsing plus the link
   pass, not the embedder: measured while 0.10 was built (2026-10-06/07,
   release, `minilm-l6`), 24.8–54.9 s per `--full` after an extractor change
@@ -321,6 +322,7 @@ server starts unbound when launched outside a repository; the agent calls
 ```bash
 devctx projects list                  # real file counts, not "never indexed"
 devctx search "some behaviour you know exists"
+devctx grep "verify_token"           # exact identifier; `--regex` for a pattern
 devctx recall "something you wrote down"
 ```
 
@@ -363,11 +365,16 @@ the database. `serve --stop` only signals a process it can verify is this
 project's server; on Windows, and for a PID it cannot verify, it exits non-zero
 and tells you how to release the lock by hand.
 
-**Tool answers are objects.** `search`, `search_routes`, `routes_for_handler`,
+**Tool answers are objects.** `search`, `grep`, `search_routes`, `routes_for_handler`,
 `search_project` and group search return `{results|routes, omitted?,
 branch_fallback?, warning?}`, never a bare array. Check `omitted` and
 `branch_fallback` before trusting an empty or short answer, and `warning` /
 `extractor_stale` before trusting the graph (fix: `devctx index --full`).
+`grep` is exact substring / regex search (trigram index). `index_status`
+reports `trigram_ready`; if it is false, run `devctx index` (incremental is
+enough) so the trigram rows catch up.
+`repo_map`, `skeleton` and `compress` answer text (JSON with `format: "json"`).
+`compress` is the signatures-only view of a path or glob; `devctx compress --help`.
 
 **Default excludes change what is indexed.** `node_modules/`, `dist/`, `vendor/`,
 `third_party/`, `bower_components/`, `*.min.js`, `*.generated.*` and the

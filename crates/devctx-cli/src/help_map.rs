@@ -50,8 +50,8 @@ pub fn text(lang: Language) -> String {
 const EN: &str = "\
 Commands by job:
   Set up        init · models · mcp configure · projects add
-  Index         index · reindex · watch · hooks install · status · repair · compact
-  Read code     search · symbol · context · map · skeleton · impact · detect-changes · traverse · routes · summarize
+  Index         index · reindex · watch · hooks install · status · repair · compact · scip import
+  Read code     search · grep · symbol · context · map · skeleton · compress · impact · detect-changes · traverse · routes · summarize
   Memory        remember · recall · memory-stats · memory-forget · memories export|import
   Interfaces    tui · web · api · mcp · serve
 
@@ -66,6 +66,8 @@ Easy to miss:
                     Alias: repo-map. Budget: --max-tokens.
   skeleton <file>   A file's symbols with signatures and line ranges, no bodies:
                     to locate; to edit, symbol / read_file.
+  compress [path]   Signatures-only view of the repo, a folder, a file or a glob:
+                    bodies elided. Complements map. Budget: --max-tokens.
   context <query>   One budgeted brief: what is already known, the code that
                     ranks highest, and the memories recorded against those files.
   symbol <name>     A symbol's definition and code, by name.
@@ -79,8 +81,8 @@ Set DEVCTX_LANG=es for this summary in Spanish.";
 const ES: &str = "\
 Comandos por tarea:
   Configurar    init · models · mcp configure · projects add
-  Indexar       index · reindex · watch · hooks install · status · repair · compact
-  Leer código   search · symbol · context · map · skeleton · impact · detect-changes · traverse · routes · summarize
+  Indexar       index · reindex · watch · hooks install · status · repair · compact · scip import
+  Leer código   search · grep · symbol · context · map · skeleton · compress · impact · detect-changes · traverse · routes · summarize
   Memoria       remember · recall · memory-stats · memory-forget · memories export|import
   Interfaces    tui · web · api · mcp · serve
 
@@ -95,6 +97,8 @@ Fáciles de pasar por alto:
                     Alias: repo-map. Presupuesto: --max-tokens.
   skeleton <archivo> Los símbolos de un archivo con firma y líneas, sin cuerpos:
                     para ubicar; para editar, symbol / read_file.
+  compress [ruta]   Vista solo de firmas del repo, una carpeta, un archivo o un glob:
+                    cuerpos elididos. Complementa a map. Presupuesto: --max-tokens.
   context <query>   Un brief con presupuesto: lo que ya se sabe, el código que
                     mejor rankea, y las memorias registradas sobre esos archivos.
   symbol <nombre>   La definición y el código de un símbolo, por nombre.
@@ -144,7 +148,7 @@ mod tests {
     fn every_group_of_commands_is_represented() {
         let t = text(Language::En);
         for cmd in [
-            "init", "index", "search", "remember", "recall", "tui", "mcp",
+            "init", "index", "search", "grep", "remember", "recall", "tui", "mcp",
         ] {
             assert!(t.contains(cmd), "{cmd} missing");
         }

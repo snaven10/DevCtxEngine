@@ -15,6 +15,7 @@ pub mod id;
 mod link;
 mod pagerank;
 pub mod pipeline;
+pub mod scip;
 mod tsconfig;
 
 pub use devctx_chunk::content_hash;
@@ -33,6 +34,7 @@ pub use pipeline::{
     build_exclude, path_kept_out_of_index, run, IndexRequest, IndexResult, ProgressSink,
     GENERATION_META_KEY, PENDING_FTS_META_KEY, PENDING_HNSW_META_KEY,
 };
+pub use scip::{apply_indexes, discover as discover_scip, ScipStats};
 
 #[cfg(test)]
 mod tests {
@@ -4946,5 +4948,243 @@ public class A extends B implements C {
             PENDING_HNSW_META_KEY
         );
         assert_eq!(devctx_store::compact::PENDING_FTS_KEY, PENDING_FTS_META_KEY);
+    }
+
+    /// Indexing writes trigram rows, incremental edits refresh them, deletions
+    /// drop them, gitignored files never enter, and a path-list run (the
+    /// auto-sync / async index_repo shape) updates the same tables.
+    #[test]
+    fn trigram_index_follows_the_incremental_pipeline() {
+        let dir: PathBuf =
+            std::env::temp_dir().join(format!("devctx_trigram_pipe_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        git(&dir, &["init", "-q", "-b", "main"]);
+        write(&dir, ".gitignore", "secret/\n");
+        write(
+            &dir,
+            "src/auth.rs",
+            "pub fn verify_token(raw: &str) -> bool { !raw.is_empty() }\n",
+        );
+        write(&dir, "src/db.rs", "pub fn connect() {}\n");
+        write(&dir, "secret/hidden.rs", "pub fn verify_token() {}\n");
+        commit_all(&dir, "initial");
+
+        let store = Store::open_in_memory(DIM).unwrap();
+        index(&store, &dir);
+
+        let repo = dir.file_name().unwrap().to_str().unwrap();
+        // GitRepo short_name is the directory basename.
+        let hits = store
+            .trigram_candidates(repo, "main", &devctx_store::trigrams_of("verify_token"))
+            .unwrap();
+        assert_eq!(hits, vec!["src/auth.rs".to_string()], "{hits:?}");
+        assert!(store
+            .get_trigram_file(repo, "main", "secret/hidden.rs")
+            .unwrap()
+            .is_none());
+
+        write(
+            &dir,
+            "src/auth.rs",
+            "pub fn verify_session(raw: &str) -> bool { !raw.is_empty() }\n",
+        );
+        commit_all(&dir, "rename token helper");
+        index(&store, &dir);
+        let old = store
+            .trigram_candidates(repo, "main", &devctx_store::trigrams_of("verify_token"))
+            .unwrap();
+        assert!(old.is_empty(), "{old:?}");
+        let new = store
+            .trigram_candidates(repo, "main", &devctx_store::trigrams_of("verify_session"))
+            .unwrap();
+        assert_eq!(new, vec!["src/auth.rs".to_string()]);
+
+        std::fs::remove_file(dir.join("src/db.rs")).unwrap();
+        commit_all(&dir, "drop db");
+        index(&store, &dir);
+        assert!(store
+            .get_trigram_file(repo, "main", "src/db.rs")
+            .unwrap()
+            .is_none());
+
+        write(&dir, "src/watch.rs", "pub fn watched_symbol() {}\n");
+        let paths = vec!["src/watch.rs".to_string()];
+        run(IndexRequest {
+            store: &store,
+            embedder: &FakeEmbedder,
+            repo_root: &dir,
+            incremental: true,
+            model_name: "minilm-l6",
+            progress: None,
+            paths: Some(&paths),
+            exclude: &[],
+            hnsw: None,
+            embed_fingerprint: "test-fp",
+            branch: None,
+        })
+        .unwrap();
+        let watched = store
+            .trigram_candidates(repo, "main", &devctx_store::trigrams_of("watched_symbol"))
+            .unwrap();
+        assert_eq!(watched, vec!["src/watch.rs".to_string()]);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// An index whose trigram tables were emptied (upgrade from a release
+    /// without them) is filled by the next incremental `index`, without a
+    /// `--full`.
+    #[test]
+    fn incremental_index_backfills_missing_trigram_rows() {
+        let dir: PathBuf =
+            std::env::temp_dir().join(format!("devctx_trigram_backfill_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        git(&dir, &["init", "-q", "-b", "main"]);
+        write(&dir, "lib.rs", "pub fn unique_backfill_token() {}\n");
+        commit_all(&dir, "one");
+        let store = Store::open_in_memory(DIM).unwrap();
+        index(&store, &dir);
+        let repo = dir.file_name().unwrap().to_str().unwrap();
+        store.drop_branch_trigrams(repo, "main").unwrap();
+        assert_eq!(store.trigram_file_count(repo, "main").unwrap(), 0);
+        index(&store, &dir);
+        assert!(store.trigram_file_count(repo, "main").unwrap() > 0);
+        let hits = store
+            .trigram_candidates(
+                repo,
+                "main",
+                &devctx_store::trigrams_of("unique_backfill_token"),
+            )
+            .unwrap();
+        assert_eq!(hits, vec!["lib.rs".to_string()]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    fn write_scip(dir: &Path, docs: Vec<crate::scip::ScipDocument>) {
+        let idx = crate::scip::FixtureIndex {
+            tool: "fixture".into(),
+            documents: docs,
+            external_symbols: vec![],
+        };
+        std::fs::write(dir.join("index.scip"), crate::scip::encode_index(&idx)).unwrap();
+    }
+
+    fn scip_occ(line0: i32, symbol: &str, roles: i32) -> crate::scip::ScipOccurrence {
+        crate::scip::ScipOccurrence {
+            start_line: line0,
+            symbol: symbol.into(),
+            symbol_roles: roles,
+        }
+    }
+
+    /// Without a SCIP file the graph stays heuristic: two `save` definitions
+    /// leave `run`'s call undecided.
+    #[test]
+    fn without_a_scip_index_homonym_calls_stay_heuristic() {
+        let (dir, repo) = graph_repo(
+            "scip_off",
+            &[
+                ("one.py", "def save():\n    pass\n"),
+                ("two.py", "def save():\n    pass\n"),
+                ("app.py", "def run():\n    save()\n"),
+            ],
+        );
+        let store = Store::open_in_memory(DIM).unwrap();
+        index_branch(&store, &dir, "main", true);
+        let edges = store.file_symbol_edges(&repo, "main", "app.py").unwrap();
+        let call = edges
+            .iter()
+            .find(|e| e.dst_name == "save" || e.dst_name.ends_with("save"));
+        let call = call.expect("call to save");
+        assert_eq!(call.edge_source, "treesitter");
+        assert_ne!(call.resolution.as_deref(), Some("scip"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A fixture SCIP index picks one of two homonyms and marks the edge.
+    #[test]
+    fn scip_upgrades_a_homonym_call_to_the_definition_it_names() {
+        let (dir, repo) = graph_repo(
+            "scip_on",
+            &[
+                ("one.py", "def save():\n    pass\n"),
+                ("two.py", "def save():\n    pass\n"),
+                ("app.py", "def run():\n    save()\n"),
+            ],
+        );
+        write_scip(
+            &dir,
+            vec![
+                crate::scip::ScipDocument {
+                    relative_path: "one.py".into(),
+                    occurrences: vec![scip_occ(0, "scip-python python demo 0.1 one/save().", 1)],
+                },
+                crate::scip::ScipDocument {
+                    relative_path: "two.py".into(),
+                    occurrences: vec![scip_occ(0, "scip-python python demo 0.1 two/save().", 1)],
+                },
+                crate::scip::ScipDocument {
+                    relative_path: "app.py".into(),
+                    occurrences: vec![scip_occ(1, "scip-python python demo 0.1 one/save().", 8)],
+                },
+            ],
+        );
+        let store = Store::open_in_memory(DIM).unwrap();
+        let res = index_branch(&store, &dir, "main", true);
+        assert!(
+            res.scip_upgraded + res.scip_added > 0,
+            "scip should touch the call: {res:?}"
+        );
+        let one = store.file_symbols(&repo, "main", "one.py").unwrap();
+        let two = store.file_symbols(&repo, "main", "two.py").unwrap();
+        let save_one = symbol(&one, "save").id;
+        let save_two = symbol(&two, "save").id;
+        let edges = store.file_symbol_edges(&repo, "main", "app.py").unwrap();
+        let call = edges
+            .iter()
+            .find(|e| e.kind == "calls" && (e.dst_name == "save" || e.dst_name.ends_with("save")))
+            .expect("call to save");
+        assert_eq!(call.dst_id, Some(save_one), "{call:?}");
+        assert_ne!(call.dst_id, Some(save_two));
+        assert_eq!(call.confidence.as_deref(), Some("high"));
+        assert_eq!(call.resolution.as_deref(), Some("scip"));
+        assert!(
+            call.edge_source == "scip" || call.edge_source == "scip-added",
+            "{call:?}"
+        );
+
+        let opts = devctx_store::ImpactOptions {
+            min_confidence: devctx_store::MinConfidence::High,
+            ..Default::default()
+        };
+        let one_impact = store
+            .impact_graph(&repo, "main", "save", Some("one.py"), &opts)
+            .unwrap();
+        let names: Vec<_> = one_impact
+            .upstream
+            .nodes
+            .iter()
+            .map(|n| n.symbol.as_str())
+            .collect();
+        assert!(
+            names.contains(&"run"),
+            "precise callers of one.save: {names:?} {one_impact:?}"
+        );
+        let two_impact = store
+            .impact_graph(&repo, "main", "save", Some("two.py"), &opts)
+            .unwrap();
+        let two_names: Vec<_> = two_impact
+            .upstream
+            .nodes
+            .iter()
+            .map(|n| n.symbol.as_str())
+            .collect();
+        assert!(
+            !two_names.contains(&"run"),
+            "two.save must not inherit the SCIP caller: {two_names:?}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

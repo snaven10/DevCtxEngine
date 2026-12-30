@@ -352,8 +352,7 @@ public class Svc {
         for e in &pf.edges {
             assert!(
                 !e.target.contains('\n') && !e.target.contains(' '),
-                "target is an expression, not a name: {:?}",
-                e
+                "target is an expression, not a name: {e:?}"
             );
         }
     }

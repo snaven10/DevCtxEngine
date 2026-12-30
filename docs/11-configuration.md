@@ -64,6 +64,11 @@ summarization:
 
 mcp:
   output: json                 # json (default) | compact — MCP tool answers
+
+graph:
+  scip:
+    mode: auto                 # auto | off | on — import SCIP indexes when found
+    indexes: []                # extra paths; empty => index.scip / .devctx/*.scip
 ```
 
 ### Default excludes
@@ -167,7 +172,7 @@ registry's copy.
 | `DEVCTX_INDEX_STALL_SECS` | How long an index run may go without reaching a new file and still keep the server from its idle exit. Default `900`. |
 | `DEVCTX_SHUTDOWN_GRACE_SECS` | Grace a stopping server gives itself before the watchdog ends it. Default and maximum `3` — it can only be lowered, so `serve --stop` never SIGKILLs mid-checkpoint. |
 | `DEVCTX_VANISH_POLL_MS` | How often a server checks that its project directory still exists. Default `10000`. |
-| `DEVCTX_MAX_OUTPUT_TOKENS` | Output budget of the tools that answer lists or text: a whole-file `read_file` with no line range, `search`, `search_project`, `recall`, `memory_context`, `plan_status`, `search_routes`, `memories_by_*`, `get_references`, `impact_analysis` (half per direction), `traverse` and `skeleton`, and the largest `budget` `repo_map` takes; what does not fit is counted in `omitted`. Default `8000`; `0` disables. Read by the process that answers: set it on the server (`devctx serve`), not only on the MCP client. |
+| `DEVCTX_MAX_OUTPUT_TOKENS` | Output budget of the tools that answer lists or text: a whole-file `read_file` with no line range, `search`, `search_project`, `recall`, `memory_context`, `plan_status`, `search_routes`, `memories_by_*`, `get_references`, `impact_analysis` (half per direction), `traverse`, `skeleton` and `compress`, and the largest `budget` `repo_map` takes; what does not fit is counted in `omitted`. Default `8000`; `0` disables. Read by the process that answers: set it on the server (`devctx serve`), not only on the MCP client. |
 | `DEVCTX_DAEMON_TIMEOUT_SECS` | How long an MCP session waits for a routed call to the shared daemon before giving up. Default `120`. `index_repo` stays on a fixed 1800s regardless of this, since indexing a large repository can legitimately run for many minutes. Prefer `index_repo` with `wait: false` on a large repository. |
 | `DEVCTX_AUTO_SYNC` | Override `indexing.auto_sync`. `0`/`false`/`off` disables the project server's work-tree watcher; `1`/`true`/`on` enables it. |
 | `DEVCTX_MCP_FORMAT` | Default MCP tool output: `json` (default) or `compact`. A call's `format` overrides it; `devctx mcp --format` and `mcp.output` set it for the session. |
@@ -290,3 +295,4 @@ It does not restart a running server, so it does not help here either.
 | Move models off the system disk | `DEVCTX_MODEL_CACHE` |
 | See what a project is configured with | `devctx projects show <name>` |
 | Share a lesson between projects | `devctx remember … --scope global` |
+| Prefer compiler-grade call edges | Drop `index.scip` at the repo root, or set `graph.scip.indexes`, then `devctx index` |

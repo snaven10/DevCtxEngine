@@ -17,6 +17,28 @@ is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 - Reranking stays **off** by default. On this repository `ms-marco` takes a
   warm search from ~0.11 s to ~7.7 s p50; MRR 0.473 → 0.483, hit@3 0.56 → 0.48.
 
+- Exact substring and regex search (`devctx grep`, MCP tool `grep`, `POST /grep`)
+  backed by a trigram index maintained with the incremental indexing pipeline,
+  including async `index_repo` and auto-sync. Case, language and path filters;
+  timeouts and result caps. Compact MCP output supported. Files larger than
+  1 MiB are left out of exact search and recorded so they do not keep the
+  trigram index marked stale.
+
+### Compressed skeleton (`compress`)
+
+- New tool `compress` (CLI `devctx compress`, MCP `compress`, `GET /compress`):
+  signatures-only view of a repository, path or glob. Tree-sitter parse of the
+  work tree, bodies replaced by `…`, docstring first lines kept. Honours ignore
+  rules and the `read_file` sandbox. Token budget (`max_tokens` / `budget`,
+  default 1024) and compact/markdown/JSON output. When the symbol graph is
+  current, files are ranked with the same PageRank as `repo_map`.
+
+- Public evaluation suite (`cargo run -p devctx-eval --bin eval`): retrieval
+  quality on a CoSQA sample (recall@k, MRR, nDCG@10 for keyword / vector /
+  hybrid) and a scripted session benchmark comparing grep-and-read with
+  DevCtxEngine JSON vs compact payloads. Not part of `cargo test`. See
+  `docs/14-public-evaluation.md`.
+
 ## 0.11.0 — 2026-12-22
 
 Fixes and agent-facing tools on top of 0.10.0: sandboxing and offline

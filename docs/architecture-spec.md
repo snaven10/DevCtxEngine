@@ -107,6 +107,8 @@ deletions at all.
   `inference`.
 - `index_state` / `file_state` — incremental indexing (content-hash skip) and
   model-change detection.
+- `trigram_files` / `trigram_postings` — exact substring and regex search
+  (`grep`); updated with every indexed file.
 
 ### 4.3 The WAL rule
 
@@ -144,6 +146,13 @@ re-embedded, memories included.
 - **Hybrid** — Reciprocal Rank Fusion of both: `Σ 1/(k + rank)`, k = 60, ranks
   1-based, deduplicated by point id. **Degrades to vector-only when no FTS index
   exists**, rather than failing.
+- **Exact (`grep`)** — literal substring or regex over a trigram index kept in
+  the same DuckDB file (`trigram_files`, `trigram_postings`). The indexing
+  pipeline updates it with every file write, including path-list runs used by
+  async `index_repo` and auto-sync. Hits are file, line and snippet. Queries
+  shorter than three bytes, and regexes with no required trigram, scan the
+  indexed files of the branch under a timeout. Files larger than 1 MiB are
+  recorded as skipped (hash only) and are not searched.
 
 Reranking is optional and off by default. The candidate pool is
 `max(limit, reranker.pool, 20)` — `reranking.pool` defaults to 40, and 20 is

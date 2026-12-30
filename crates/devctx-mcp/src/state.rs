@@ -22,11 +22,13 @@ use devctx_index::{
 };
 use devctx_memory::{memory_context, memory_stats, recall, remember, RecallQuery, RememberRequest};
 use devctx_rerank::{create_reranker, RerankSettings, Reranker};
+use devctx_search::grep::{self, GrepQuery};
 use devctx_search::SearchMode;
 use devctx_store::Store;
 use devctx_summarize::{create_summarizer, SummarizeSettings};
 use serde_json::{json, Value};
 
+mod compress;
 mod detect;
 mod impact;
 mod lookup;
@@ -1228,6 +1230,7 @@ pub fn is_validation_error(err: &str) -> bool {
         || err.starts_with("query is empty")
         || err.starts_with("detect_changes:")
         || err.starts_with("invalid git ref")
+        || err.starts_with("grep:")
 }
 
 /// Resolve `path` to a file that stays inside `root` after `..` and symlinks.
@@ -1287,6 +1290,106 @@ fn resolve_repo_file(root: &std::path::Path, path: &str) -> Result<std::path::Pa
     Ok(canonical_target)
 }
 
+/// Parameters of exact substring / regex search (`grep`).
+#[derive(Debug, Clone)]
+pub struct GrepOpts {
+    /// Literal substring, or a regex when [`Self::regex`] is set.
+    pub pattern: String,
+    /// Treat `pattern` as a regular expression.
+    pub regex: bool,
+    /// Match case. `true` is case-sensitive.
+    pub case_sensitive: bool,
+    /// Keep only this store language.
+    pub language: Option<String>,
+    /// Repo-relative prefix or glob (`*` / `?`).
+    pub path: Option<String>,
+    /// Maximum hits.
+    pub limit: usize,
+    /// Wall-clock budget in milliseconds; `None` uses the default (5 s).
+    pub timeout_ms: Option<u64>,
+}
+
+/// Exact substring / regex search over the trigram index.
+///
+/// Only files the semantic index holds are searched: the same ignore rules,
+/// and never a path outside the repository. Missing trigram rows (an index
+/// from before the tables existed) are filled from git before the query.
+pub fn do_grep(state: &AppState, opts: &GrepOpts) -> Result<String, String> {
+    let timeout = opts
+        .timeout_ms
+        .map(std::time::Duration::from_millis)
+        .unwrap_or(grep::DEFAULT_TIMEOUT);
+    let query = GrepQuery {
+        pattern: opts.pattern.clone(),
+        regex: opts.regex,
+        case_sensitive: opts.case_sensitive,
+        language: opts.language.clone(),
+        path: opts.path.clone(),
+        limit: opts.limit,
+        timeout,
+    };
+    grep::validate(&query).map_err(|e| e.to_string())?;
+
+    let store = state.open_store()?;
+    let choice = pick_branch(state, &store)?.ready()?;
+    let repo_path = state.repo_path();
+    let stale = store
+        .trigram_stale_files(&choice.repo, &repo_path, &choice.branch)
+        .map_err(|e| e.to_string())?;
+    if !stale.is_empty() {
+        let git = state.git()?;
+        let checked_out = git.branch();
+        let branch = choice.branch.clone();
+        grep::backfill(&store, &choice.repo, &repo_path, &choice.branch, |file| {
+            if branch == checked_out {
+                git.read_file(file).ok()
+            } else {
+                git.read_file_at(&branch, file).ok()
+            }
+        })
+        .map_err(|e| e.to_string())?;
+    }
+
+    let result =
+        grep::grep(&store, &choice.repo, &choice.branch, &query).map_err(|e| e.to_string())?;
+    let items: Vec<Value> = result
+        .hits
+        .iter()
+        .map(|h| {
+            json!({
+                "file": h.file,
+                "line": h.line,
+                "snippet": h.snippet,
+                "language": h.language,
+            })
+        })
+        .collect();
+    let budget = env_usize("DEVCTX_MAX_OUTPUT_TOKENS", DEFAULT_MAX_OUTPUT_TOKENS);
+    let (kept, dropped) = fit_json_array(items, budget, Some("snippet"), |v| {
+        let file = v.get("file").and_then(|f| f.as_str()).unwrap_or("");
+        let line = v.get("line").and_then(|l| l.as_i64()).unwrap_or(0);
+        format!("{file}:{line}")
+    });
+    let mut out = json!({
+        "results": kept,
+        "candidates": result.candidates,
+        "scanned": result.scanned,
+        "fallback_scan": result.fallback_scan,
+        "truncated": result.truncated,
+    });
+    if let Some(reason) = &result.truncated_reason {
+        out["truncated_reason"] = json!(reason);
+    }
+    if !dropped.is_empty() {
+        set_budget_omitted(
+            &mut out,
+            json!({ "count": dropped.len(), "items": dropped }),
+        );
+    }
+    choice.annotate(&mut out);
+    serde_json::to_string_pretty(&out).map_err(|e| e.to_string())
+}
+
 /// `read_file` tool: read a repo file, optionally a 1-based inclusive line range.
 pub fn do_read_file(
     state: &AppState,
@@ -1296,12 +1399,8 @@ pub fn do_read_file(
 ) -> Result<String, String> {
     let full = resolve_repo_file(&state.root, path)?;
     let bytes = std::fs::read(&full).map_err(|e| format!("reading {}: {e}", full.display()))?;
-    let content = String::from_utf8(bytes).map_err(|_| {
-        format!(
-            "{} is not valid UTF-8 text (binary or another encoding)",
-            path
-        )
-    })?;
+    let content = String::from_utf8(bytes)
+        .map_err(|_| format!("{path} is not valid UTF-8 text (binary or another encoding)"))?;
     // A caller that named a range has already decided how much it wants; capping
     // that would silently deliver less than was asked for. The budget exists for
     // the blind case — "read this file" against something that turns out to be
@@ -1543,6 +1642,8 @@ fn do_index_inner(
         "chunks_reused": res.chunks_reused,
         "edges_discarded": res.edges_discarded,
         "edges_unresolved": res.edges_unresolved,
+        "scip_upgraded": res.scip_upgraded,
+        "scip_added": res.scip_added,
         "symbols": res.symbols,
         "chunks": res.chunks,
     });
@@ -2024,6 +2125,23 @@ pub fn do_index_status(state: &AppState) -> Result<String, String> {
                 v["hint"] = json!(match v["hint"].as_str() {
                     Some(stale_hint) => format!("{stale_hint}. Also: {empty_hint}"),
                     None => empty_hint,
+                });
+            }
+            let trigram_files = store
+                .trigram_file_count(&git.short_name(), &r.branch)
+                .unwrap_or(0);
+            let trigram_stale = store
+                .trigram_stale_files(&git.short_name(), &repo_path, &r.branch)
+                .map(|v| !v.is_empty())
+                .unwrap_or(true);
+            v["trigram_files"] = json!(trigram_files);
+            v["trigram_ready"] = json!(!trigram_stale && (trigram_files > 0 || r.file_count == 0));
+            if trigram_stale {
+                let grep_hint = "exact search (grep) is missing trigram rows; run `devctx index` \
+                     (incremental is enough) to fill them";
+                v["hint"] = json!(match v["hint"].as_str() {
+                    Some(rest) => format!("{rest}. Also: {grep_hint}"),
+                    None => grep_hint.to_string(),
                 });
             }
             v
@@ -5011,6 +5129,24 @@ pub fn do_repo_map(state: &AppState, q: &crate::repo_map::RepoMapQuery) -> Resul
     repo_map::check(&chosen, &store)?;
     let graph = state.repo_map_graph(&store, &chosen)?;
     Ok(repo_map::map_on(&graph, &chosen, q))
+}
+
+/// `compress` tool: signatures-only view of a repo, path or glob, parsed
+/// from the work tree with tree-sitter. Ranking reuses the repo-map graph
+/// when it is current; otherwise files are listed by path.
+pub fn do_compress(state: &AppState, q: &crate::compress::CompressQuery) -> Result<String, String> {
+    compress::compress_on_state(state, q)
+}
+
+/// [`do_compress`] for a caller that holds a store but no [`AppState`].
+pub fn compress_at(
+    store: Option<&devctx_store::Store>,
+    root: &std::path::Path,
+    default_branch: Option<&str>,
+    exclude: &[String],
+    q: &crate::compress::CompressQuery,
+) -> Result<String, String> {
+    compress::compress_at(store, root, default_branch, exclude, q)
 }
 
 /// [`do_repo_map`] for a caller that holds a store but no [`AppState`] (the

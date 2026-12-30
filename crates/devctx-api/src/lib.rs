@@ -17,14 +17,14 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use devctx_core::config::ProjectConfig;
 use devctx_mcp::state::{
-    do_backfill_links, do_build_context_with, do_detect_changes, do_graph, do_impact_with,
-    do_index_job, do_index_on, do_index_paths, do_index_progress, do_index_status,
+    do_backfill_links, do_build_context_with, do_compress, do_detect_changes, do_graph, do_grep,
+    do_impact_with, do_index_job, do_index_on, do_index_paths, do_index_progress, do_index_status,
     do_list_projects, do_memories_by_file, do_memories_by_symbol, do_memory_context,
     do_memory_forget, do_memory_move, do_memory_purge, do_memory_refs, do_memory_stats,
     do_plan_graph, do_plan_status, do_read_file, do_read_symbol, do_recall_scoped,
     do_references_with, do_remember, do_remember_shared, do_routes_for_handler, do_search,
     do_search_routes, do_summarize, is_validation_error, parse_mode, validate_search_query,
-    AppState, ContextOpts, DetectQuery, MemoriesOpts, Page, PlanListOpts,
+    AppState, ContextOpts, DetectQuery, GrepOpts, MemoriesOpts, Page, PlanListOpts,
 };
 use serde::Deserialize;
 
@@ -48,6 +48,7 @@ fn router(api: Api) -> Router {
         .route("/assets/cytoscape.min.js", get(cytoscape_js))
         .route("/health", get(health))
         .route("/search", post(search))
+        .route("/grep", post(grep))
         .route("/index", post(index))
         .route("/index/progress", get(index_progress))
         .route("/index/job", get(index_job))
@@ -69,6 +70,7 @@ fn router(api: Api) -> Router {
         .route("/traverse", post(traverse))
         .route("/repo-map", get(repo_map))
         .route("/skeleton", get(skeleton))
+        .route("/compress", get(compress))
         .route("/memories/by-symbol/:symbol", get(memories_by_symbol))
         .route("/memories/by-file/:file", get(memories_by_file))
         .route("/memory/:id/refs", get(memory_refs))
@@ -835,6 +837,23 @@ struct SearchBody {
 }
 
 #[derive(Deserialize)]
+struct GrepBody {
+    pattern: String,
+    #[serde(default)]
+    regex: Option<bool>,
+    #[serde(default)]
+    case_sensitive: Option<bool>,
+    #[serde(default)]
+    language: Option<String>,
+    #[serde(default)]
+    path: Option<String>,
+    #[serde(default)]
+    limit: Option<usize>,
+    #[serde(default)]
+    timeout_ms: Option<u64>,
+}
+
+#[derive(Deserialize)]
 struct IndexBody {
     #[serde(default)]
     full: Option<bool>,
@@ -1150,6 +1169,34 @@ async fn search(State(api): State<Api>, Json(b): Json<SearchBody>) -> Response {
     }
 }
 
+async fn grep(State(api): State<Api>, Json(b): Json<GrepBody>) -> Response {
+    match tokio::task::spawn_blocking(move || {
+        devctx_mcp::autosync::kick_if_stale(&api.state);
+        do_grep(
+            &api.state,
+            &GrepOpts {
+                pattern: b.pattern,
+                regex: b.regex.unwrap_or(false),
+                case_sensitive: b.case_sensitive.unwrap_or(true),
+                language: b.language,
+                path: b.path,
+                limit: b.limit.unwrap_or(devctx_search::grep::DEFAULT_LIMIT),
+                timeout_ms: b.timeout_ms,
+            },
+        )
+    })
+    .await
+    {
+        Ok(Ok(body)) => json_ok(body),
+        Ok(Err(e)) if is_validation_error(&e) => json_err(StatusCode::BAD_REQUEST, e),
+        Ok(Err(e)) => json_err(StatusCode::INTERNAL_SERVER_ERROR, e),
+        Err(e) => json_err(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("task failed: {e}"),
+        ),
+    }
+}
+
 async fn index(State(api): State<Api>, Json(b): Json<IndexBody>) -> Response {
     let async_run = b.async_run.unwrap_or(false) || b.wait == Some(false);
     if async_run {
@@ -1367,6 +1414,41 @@ async fn repo_map(State(api): State<Api>, Query(p): Query<RepoMapParams>) -> Res
         return json_err(StatusCode::BAD_REQUEST, e);
     }
     run(api.state, move |s| devctx_mcp::state::do_repo_map(s, &q)).await
+}
+
+/// The query string of `GET /compress`: lists comma-separated.
+#[derive(Debug, Default, serde::Deserialize)]
+struct CompressParams {
+    budget: Option<usize>,
+    max_tokens: Option<usize>,
+    path: Option<String>,
+    glob: Option<String>,
+    language: Option<String>,
+    focus_files: Option<String>,
+    focus_symbols: Option<String>,
+    query: Option<String>,
+    format: Option<String>,
+}
+
+/// `GET /compress`: the `compress` tool, its parameters in the query string.
+/// Text unless `format=json`. A bad parameter is a 400; any other error of
+/// the tool a 500 with `error`.
+async fn compress(State(api): State<Api>, Query(p): Query<CompressParams>) -> Response {
+    let q = devctx_mcp::compress::CompressQuery::from_params(
+        p.budget,
+        p.max_tokens,
+        p.path,
+        p.glob,
+        p.language,
+        p.focus_files.as_deref(),
+        p.focus_symbols.as_deref(),
+        p.query,
+        p.format,
+    );
+    if let Err(e) = q.validate() {
+        return json_err(StatusCode::BAD_REQUEST, e);
+    }
+    run(api.state, move |s| do_compress(s, &q)).await
 }
 
 /// `GET /skeleton?file=…` (PLAN-009 TASK-014): the `skeleton` tool, text. A
@@ -1868,6 +1950,39 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// `GET /compress` exists; a budget of 0 is a 400; a path with `..` is a 400.
+    #[tokio::test]
+    async fn compress_takes_its_parameters_from_the_query() {
+        let dir =
+            std::env::temp_dir().join(format!("devctx_api_compress_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::env::set_var("DEVCTX_NO_AUTOSERVE", "1");
+        let state = Arc::new(AppState::build(test_cfg(&dir)).expect("build test AppState"));
+        let app = router(Api { state, token: None });
+        let req = Request::builder()
+            .uri("/compress?max_tokens=0")
+            .body(Body::empty())
+            .unwrap();
+        let resp = app.clone().oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), HttpStatus::BAD_REQUEST);
+        let body = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let text = String::from_utf8_lossy(&body);
+        assert!(
+            text.contains("max_tokens") || text.contains("budget"),
+            "{text}"
+        );
+        let req = Request::builder()
+            .uri("/compress?path=../secret")
+            .body(Body::empty())
+            .unwrap();
+        let resp = app.oneshot(req).await.unwrap();
+        assert_eq!(resp.status(), HttpStatus::BAD_REQUEST);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// PLAN-009 TASK-014: `GET /skeleton` exists and takes `file` from the
     /// query string; an empty one is a 400 with its message; a project with
     /// nothing indexed is an error (a 500, never the 404 a client reads as
@@ -2076,6 +2191,22 @@ mod tests {
         .await;
         assert_eq!(status, HttpStatus::BAD_REQUEST, "{body}");
         assert!(body.contains("invalid search mode"), "{body}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Empty grep patterns are a client error.
+    #[tokio::test]
+    async fn grep_rejects_an_empty_pattern() {
+        let dir =
+            std::env::temp_dir().join(format!("devctx_api_grep_empty_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::env::set_var("DEVCTX_NO_AUTOSERVE", "1");
+        let state = Arc::new(AppState::build(test_cfg(&dir)).expect("build test AppState"));
+        let app = router(Api { state, token: None });
+        let (status, body) = post_json(app, "/grep", serde_json::json!({ "pattern": "  " })).await;
+        assert_eq!(status, HttpStatus::BAD_REQUEST, "{body}");
+        assert!(body.contains("grep:"), "{body}");
         let _ = std::fs::remove_dir_all(&dir);
     }
 

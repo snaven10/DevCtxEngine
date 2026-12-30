@@ -11,7 +11,7 @@ use serde_json::Value;
 /// How a tool answer is serialized for the MCP client.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OutputFormat {
-    /// The historical JSON (or native text of `repo_map` / `skeleton` / …).
+    /// The historical JSON (or native text of `repo_map` / `skeleton` / `compress` / …).
     Json,
     /// Compact markdown/text.
     Compact,
@@ -54,7 +54,7 @@ pub fn resolve(per_call: Option<&str>) -> Result<OutputFormat, String> {
 ///
 /// JSON (the default) returns `out` unchanged. Compact turns a JSON object or
 /// array into markdown; a tool that already answers text (`repo_map`,
-/// `skeleton`, `read_file`, `build_context`, `summarize`) is left as it is.
+/// `skeleton`, `compress`, `read_file`, `build_context`, `summarize`) is left as it is.
 pub fn emit(tool: &str, per_call: Option<&str>, out: String) -> Result<String, String> {
     match resolve(per_call)? {
         OutputFormat::Json => Ok(out),
@@ -73,6 +73,7 @@ pub fn compact(tool: &str, out: &str) -> String {
     };
     let mut body = match tool {
         "search" | "search_project" => compact_search(&value),
+        "grep" => compact_grep(&value),
         "read_symbol" => compact_read_symbol(&value),
         "get_references" => compact_references(&value),
         "impact_analysis" => compact_impact(&value),
@@ -80,6 +81,7 @@ pub fn compact(tool: &str, out: &str) -> String {
         "traverse" => compact_traverse(&value),
         "repo_map" => compact_repo_map(&value),
         "skeleton" => compact_skeleton(&value),
+        "compress" => compact_compress(&value),
         "recall" | "memory_context" | "memories_by_symbol" | "memories_by_file" => {
             compact_memories(tool, &value)
         }
@@ -142,6 +144,31 @@ fn compact_search(v: &Value) -> String {
                 out.push_str(line);
                 out.push('\n');
             }
+        }
+    }
+    out
+}
+
+fn compact_grep(v: &Value) -> String {
+    let results = v
+        .get("results")
+        .and_then(|r| r.as_array())
+        .cloned()
+        .unwrap_or_default();
+    let mut out = format!("# grep ({} hits)\n", results.len());
+    for (i, hit) in results.iter().enumerate() {
+        let file = str_field(hit, "file");
+        let line = num_field(hit, "line");
+        out.push_str(&format!("{}. `{file}`", i + 1));
+        if !line.is_empty() {
+            out.push_str(&format!(":{line}"));
+        }
+        out.push('\n');
+        let snippet = clip_snippet(str_field(hit, "snippet"), 240);
+        if !snippet.is_empty() {
+            out.push_str("   ");
+            out.push_str(&snippet);
+            out.push('\n');
         }
     }
     out
@@ -359,6 +386,13 @@ fn compact_skeleton(v: &Value) -> String {
         return text.to_string();
     }
     compact_generic("skeleton", v)
+}
+
+fn compact_compress(v: &Value) -> String {
+    if let Some(text) = v.get("text").and_then(|t| t.as_str()) {
+        return text.to_string();
+    }
+    compact_generic("compress", v)
 }
 
 fn compact_memories(tool: &str, v: &Value) -> String {
@@ -803,6 +837,19 @@ mod tests {
         let c = compact("repo_map", &v.to_string());
         assert!(c.starts_with("src/a.rs"), "{c}");
         assert!(!c.contains("\"budget\""), "{c}");
+    }
+
+    #[test]
+    fn compact_grep_keeps_path_line_and_snippet() {
+        let json = json!({
+            "results": [
+                { "file": "src/auth.rs", "line": 12, "snippet": "pub fn verify_token()", "language": "rust" }
+            ]
+        });
+        let compact = compact("grep", &json.to_string());
+        assert!(compact.contains("src/auth.rs`:12"), "{compact}");
+        assert!(compact.contains("verify_token"), "{compact}");
+        assert!(!compact.contains("\"snippet\""), "{compact}");
     }
 
     #[test]
