@@ -271,11 +271,34 @@ storage:
 
 ## 7. Reranking: leave it off unless you measure otherwise
 
-`reranking.enabled: true` costs **~180 seconds per search** with `bge-v2-m3`
-(a 2.2 GB cross-encoder over a pool of 100 candidates), against **1–2 seconds**
-with it off. It does improve ordering. It is not worth three minutes.
+Reranking ships **disabled**. Measured on this repository (2026-12-30, 4-core
+CPU, 450 files, `minilm-l6`, pool 40, warm server):
 
-If you want to try it, lower `reranking.pool` first.
+| Configuration | Search p50 | MRR | hit@1 | hit@3 |
+|---|---|---|---|---|
+| No reranking | ~0.11 s | 0.473 | 0.36 | 0.56 |
+| `ms-marco` (default key, ~23 MB) | ~7.7 s | 0.483 | 0.40 | 0.48 |
+| `jina-tiny` | ~6.3 s | 0.420 | 0.28 | 0.52 |
+| `mmarco-ml` | ~15.6 s | 0.374 | 0.24 | 0.40 |
+
+`ms-marco` is the recommended key when you turn reranking on: smallest, and the
+only lightweight model that did not lose MRR. It still costs ~70× the latency
+of the retriever and does not improve hit@3, so it stays off by default.
+`mmarco-ml` is the multilingual key; `bge-v2-m3` remains available and is the
+slow path (~180 s was the old pool-100 figure). A timeout (`reranking.timeout_ms`,
+default 30 s) or a load failure keeps retriever order.
+
+```yaml
+reranking:
+  enabled: false
+  model: ms-marco      # mmarco-ml if queries or code are not English
+  pool: 40
+  timeout_ms: 30000
+  batch_size: 16
+```
+
+`embeddings.offline: true` also blocks reranker downloads. Fetch a lightweight
+key once with `devctx models --download ms-marco`.
 
 ## 8. Wire it to the AI client
 

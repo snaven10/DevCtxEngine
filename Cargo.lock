@@ -1216,6 +1216,7 @@ dependencies = [
  "fastembed",
  "ort",
  "thiserror 2.0.20",
+ "ureq 2.12.1",
 ]
 
 [[package]]

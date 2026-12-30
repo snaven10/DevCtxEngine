@@ -171,10 +171,9 @@ the whole of its cost, since it multiplies the slowest stage in the pipeline.
 The no-op reranker answers zero, which is the honest answer for something that
 reorders nothing.
 
-Before adding one, read [ADR-15](08-design-decisions.md): the cross-encoders
-measured here cost two orders of magnitude in latency, and the one benchmarked
-across the whole suite made results worse. A new reranker should come with
-numbers.
+Before adding one, read [ADR-15](08-design-decisions.md): even the small
+`ms-marco` cross-encoder costs seconds per search, and the quality change on
+this repository is mixed. A new reranker should come with numbers.
 
 ## 5. A new MCP tool
 

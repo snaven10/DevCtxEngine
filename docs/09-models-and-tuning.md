@@ -180,14 +180,16 @@ Both indexes are dropped during a bulk index and rebuilt after — see
 ```yaml
 reranking:
   enabled: false        # off by default
-  model: bge-base       # bge-base | bge-v2-m3 | jina-turbo | custom
+  model: ms-marco       # ms-marco | mmarco-ml | jina-tiny | jina-turbo | bge-base | bge-v2-m3 | jina-v2 | custom
   model_dir: ""
-  pool: 100
+  pool: 40
+  timeout_ms: 30000
+  batch_size: 16
 ```
 
-Off by default because it was measured: 30 ms → 8.6 s at best, 30 s with
-`bge-reranker-base`, and the one model measured across the whole bench made
-results worse. Full figures in [Design Decisions ADR-15](08-design-decisions.md).
+Off by default because it was measured (2026-12-30): ~0.11 s → ~7.7 s with
+`ms-marco`, MRR 0.473 → 0.483, hit@3 0.56 → 0.48. Full figures in
+[Design Decisions ADR-15](08-design-decisions.md).
 
 If you turn it on, the two things that matter:
 
@@ -196,9 +198,10 @@ If you turn it on, the two things that matter:
 - **`pool` is also the whole cost.** It multiplies the slowest stage. Deep pool
   with a small model, or shallow pool with a large one — not both.
 
-The built-in cross-encoders are all over a gigabyte, because fastembed ships no
-lightweight one. `model_dir` is the way around that: point it at an ONNX export
-of something like `ms-marco-MiniLM-L-12-v2`, an order of magnitude smaller.
+`ms-marco`, `mmarco-ml` and `jina-tiny` are downloaded into the shared cache
+(`devctx models --download ms-marco`). `embeddings.offline: true` refuses that
+download. The BGE built-ins remain available and are much slower on CPU.
+`model_dir` still loads a custom ONNX export.
 
 ## Summarization
 

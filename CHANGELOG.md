@@ -4,6 +4,19 @@ Notable changes per release. Dates are tag dates. The plan behind 0.8.3 – 0.9.
 is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 `plans/PLAN-009-grafo-estatico-y-contexto/`.
 
+## Unreleased
+
+### Practical CPU reranking
+
+- Lightweight reranker keys: `ms-marco` (default, English MiniLM-L6),
+  `mmarco-ml` (multilingual MiniLM), `jina-tiny`. The previous built-ins
+  (`bge-base`, `bge-v2-m3`, `jina-turbo`, `jina-v2`) remain selectable.
+- Default pool is 40, batch size 16, timeout 30 s. A timeout, a backend error,
+  or a load failure keeps retriever order. `embeddings.offline: true` blocks
+  reranker downloads.
+- Reranking stays **off** by default. On this repository `ms-marco` takes a
+  warm search from ~0.11 s to ~7.7 s p50; MRR 0.473 → 0.483, hit@3 0.56 → 0.48.
+
 ## 0.11.0 — 2026-12-22
 
 Fixes and agent-facing tools on top of 0.10.0: sandboxing and offline

@@ -277,5 +277,5 @@ from code that does not exist.
 the memory is ever found again from the code.
 
 **Assuming reranking would help.** It is off by default because it was measured:
-two orders of magnitude slower, and the one model benchmarked across the suite
-made results worse. See [ADR-15](08-design-decisions.md).
+`ms-marco` takes a warm search from ~0.11 s to ~7.7 s and barely moves MRR
+(0.473 → 0.483) while hit@3 falls. See [ADR-15](08-design-decisions.md).

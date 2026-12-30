@@ -184,14 +184,15 @@ ver [Rendimiento](07-rendimiento.md).
 ```yaml
 reranking:
   enabled: false        # apagado por defecto
-  model: bge-base       # bge-base | bge-v2-m3 | jina-turbo | custom
+  model: ms-marco       # ms-marco | mmarco-ml | jina-tiny | jina-turbo | bge-base | bge-v2-m3 | jina-v2 | custom
   model_dir: ""
-  pool: 100
+  pool: 40
+  timeout_ms: 30000
+  batch_size: 16
 ```
 
-Apagado por defecto porque se midió: 30 ms → 8.6 s en el mejor caso, 30 s con
-`bge-reranker-base`, y el único modelo medido contra todo el banco empeoró los
-resultados. Cifras completas en
+Apagado por defecto porque se midió (2026-12-30): ~0.11 s → ~7.7 s con
+`ms-marco`, MRR 0.473 → 0.483, hit@3 0.56 → 0.48. Cifras completas en
 [Decisiones de diseño ADR-15](08-decisiones-de-diseno.md).
 
 Si lo encendés, las dos cosas que importan:
@@ -201,9 +202,10 @@ Si lo encendés, las dos cosas que importan:
 - **`pool` también es todo el costo.** Multiplica la etapa más lenta. Pool
   profundo con modelo chico, o pool corto con modelo grande — no las dos.
 
-Los cross-encoders incluidos pasan todos del gigabyte, porque fastembed no trae
-ninguno liviano. `model_dir` es la salida: apuntalo a una exportación ONNX de
-algo como `ms-marco-MiniLM-L-12-v2`, un orden de magnitud más chico.
+`ms-marco`, `mmarco-ml` y `jina-tiny` se descargan al cache compartido
+(`devctx models --download ms-marco`). `embeddings.offline: true` rechaza esa
+descarga. Los BGE incluidos siguen disponibles y son mucho más lentos en CPU.
+`model_dir` sigue cargando una exportación ONNX propia.
 
 ## Resumen (summarization)
 

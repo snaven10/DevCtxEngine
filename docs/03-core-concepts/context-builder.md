@@ -220,7 +220,7 @@ truth is "it didn't fit".
 ## What is already known
 
 [memory] Reranking stays off by default
-Measured 30 ms → 8.6 s and 406 MB → 2.4 GB...
+Measured ~0.11 s → ~7.7 s with ms-marco...
 
 ## Code
 

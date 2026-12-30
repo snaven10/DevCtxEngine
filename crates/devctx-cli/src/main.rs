@@ -4753,14 +4753,16 @@ fn cmd_search(
     // Rerank vector/hybrid results when enabled; keep keyword lightweight.
     let reranker = if !no_rerank && cfg.reranking.enabled && mode != SearchMode::Keyword {
         eprintln!("Loading reranker ({})…", cfg.reranking.model);
-        Some(create_reranker(&RerankSettings {
-            enabled: true,
-            pool: cfg.reranking.pool,
-            model: cfg.reranking.model.clone(),
-            model_dir: (!cfg.reranking.model_dir.is_empty())
-                .then(|| PathBuf::from(&cfg.reranking.model_dir)),
-            device: cfg.reranking.device.with_env_override(),
-        })?)
+        let offline = matches!(cfg.embeddings.offline, devctx_core::config::Offline::True);
+        let mut settings = RerankSettings::from_config(&cfg.reranking, offline);
+        settings.enabled = true;
+        match create_reranker(&settings) {
+            Ok(r) => Some(r),
+            Err(e) => {
+                eprintln!("devctx: warning: reranker unavailable ({e}); keeping retriever order");
+                None
+            }
+        }
     } else {
         None
     };

@@ -228,7 +228,7 @@ que es justo el mensaje equivocado cuando la verdad es "no entró".
 ## What is already known
 
 [memory] El reranking queda apagado por defecto
-Medido 30 ms → 8.6 s y 406 MB → 2.4 GB...
+Medido ~0.11 s → ~7.7 s con ms-marco...
 
 ## Code
 

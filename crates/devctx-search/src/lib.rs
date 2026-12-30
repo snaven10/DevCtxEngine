@@ -915,16 +915,26 @@ fn finalize(
     match reranker {
         Some(r) => {
             let texts: Vec<String> = candidates.iter().map(|h| h.point.text.clone()).collect();
-            Ok(r.rerank(query, &texts, limit)?
-                .into_iter()
-                .map(|ranked| {
-                    // The retriever's score survives in `raw_score`: a logit
-                    // is not comparable across stores, a cosine is.
-                    let mut hit = candidates[ranked.index].clone();
-                    hit.rewrite_score(ranked.score);
-                    hit
-                })
-                .collect())
+            match r.rerank(query, &texts, limit) {
+                Ok(ranked) => Ok(ranked
+                    .into_iter()
+                    .map(|ranked| {
+                        // The retriever's score survives in `raw_score`: a logit
+                        // is not comparable across stores, a cosine is.
+                        let mut hit = candidates[ranked.index].clone();
+                        hit.rewrite_score(ranked.score);
+                        hit
+                    })
+                    .collect()),
+                Err(e) => {
+                    // Architecture spec: a reranker failure degrades to
+                    // retriever order rather than failing the search.
+                    eprintln!("devctx: warning: rerank failed ({e}); keeping retriever order");
+                    let mut out = candidates;
+                    out.truncate(limit);
+                    Ok(out)
+                }
+            }
         }
         None => {
             let mut out = candidates;

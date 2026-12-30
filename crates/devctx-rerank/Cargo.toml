@@ -10,7 +10,7 @@ description = "Cross-encoder reranking for DevCtxEngine (fastembed) with a no-op
 [features]
 default = ["local"]
 # Gates the fastembed/ort-backed cross-encoder. Disabled => no-op reranker.
-local = ["dep:fastembed"]
+local = ["dep:fastembed", "dep:ureq"]
 # CUDA execution provider for the local cross-encoder (`device: cuda`).
 gpu = ["local", "dep:ort", "ort/cuda"]
 
@@ -18,5 +18,7 @@ gpu = ["local", "dep:ort", "ort/cuda"]
 devctx-core.workspace = true
 thiserror.workspace = true
 fastembed = { version = "4", optional = true }
+# Downloads the lightweight ONNX rerankers that fastembed does not ship.
+ureq = { version = "2", optional = true }
 # Only to name `CUDAExecutionProvider`; pinned to the version fastembed uses.
 ort = { version = "=2.0.0-rc.9", default-features = false, optional = true }

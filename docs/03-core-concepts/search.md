@@ -179,35 +179,39 @@ branch —, each adding `w / (k + position)` to its fused score.
 
 A cross-encoder can reorder the candidate pool before it is truncated to
 `--limit`. **It is off by default, and that default was set by measurement, not
-taste.** On this repository:
+taste.** On this repository (2026-12-30, 4-core CPU, pool 40, warm server):
 
-| Configuration | Latency | Resident memory |
-|---|---|---|
-| No reranking | 30 ms | 406 MB |
-| Cheapest cross-encoder | 8.6 s | 2.4 GB |
-| `bge-reranker-base` | 30 s | 3.4 GB |
+| Configuration | Search p50 | MRR | hit@1 | hit@3 |
+|---|---|---|---|---|
+| No reranking | ~0.11 s | 0.473 | 0.36 | 0.56 |
+| `ms-marco` | ~7.7 s | 0.483 | 0.40 | 0.48 |
+| `jina-tiny` | ~6.3 s | 0.420 | 0.28 | 0.52 |
+| `mmarco-ml` | ~15.6 s | 0.374 | 0.24 | 0.40 |
 
-And the one model measured across the whole bench made results *worse* — it
-demoted a correct answer from first place to twenty-first.
+`ms-marco` is a small MRR gain and a hit@1 gain, paid for with ~70× latency and
+a hit@3 loss. That is why the default stays off. The older built-ins remain
+available and slower: a warm `bge-base` pass over 40 candidates of ~1 800
+characters took ~37 s p50 on the same machine.
 
 Two things to understand before turning it on:
 
 - **The pool is the ceiling.** A reranker reorders what it is handed and nothing
   else. An answer ranked below `reranking.pool` is invisible to it, however good
   the model is.
-- **The pool is also the whole cost.** The cross-encoder is the slowest stage by
-  two orders of magnitude, and pool size multiplies it. Deep pool with a small
-  fast model, or shallow pool with a large one. Deep *and* large is unusable.
+- **The pool is also the whole cost.** The cross-encoder is the slowest stage,
+  and pool size multiplies it. Deep pool with a small fast model, or shallow
+  pool with a large one. Deep *and* large is unusable.
 
-The default `reranking.pool` is 100. When no reranker runs, the retriever
+The default `reranking.pool` is 40. When no reranker runs, the retriever
 fetches a shallow pool of 20 instead — a deeper fetch would be thrown away
 without reordering. `--no-rerank` disables reranking for one search regardless
-of config.
+of config. A timeout (`reranking.timeout_ms`, default 30 000) or a backend
+error keeps retriever order.
 
-Built-in rerankers: `bge-base` (default), `bge-v2-m3` (multilingual),
-`jina-turbo` (fastest). Set `reranking.model_dir` to load your own ONNX
-cross-encoder — worth doing, since fastembed ships no lightweight one and the
-built-ins are all over a gigabyte.
+Default key: `ms-marco` (English MiniLM-L6, downloaded on first use). Other
+lightweight keys: `mmarco-ml` (multilingual), `jina-tiny`. Built-ins kept as
+options: `jina-turbo`, `bge-base`, `bge-v2-m3`, `jina-v2`. Set
+`reranking.model_dir` to load your own ONNX cross-encoder.
 
 ## Embedding models
 

@@ -82,15 +82,36 @@ index, not 100%.
 
 Measured on this repository (128 files, 2,333 chunks, 384-dimension model):
 
+The August figures below are the historical baseline (128 files). The
+December 2026 rerun is the current one: 450 files, 8 916 chunks, 4-core CPU,
+pool 40, warm server, 25 queries from `scripts/bench-queries.txt`.
+
 | Configuration | Latency | Resident memory |
 |---|---|---|
-| Vector search, no reranking | ~30 ms | ~406 MB |
-| With the cheapest cross-encoder | ~8.6 s | ~2.4 GB |
-| With `bge-reranker-base` | ~30 s | ~3.4 GB |
+| Vector search, no reranking (August) | ~30 ms | ~406 MB |
+| With the cheapest cross-encoder (August) | ~8.6 s | ~2.4 GB |
+| With `bge-reranker-base` (August) | ~30 s | ~3.4 GB |
 
-Reranking is off by default because of this table, and because the one model
-measured across the whole bench made results *worse* — it demoted a correct
-answer from first place to twenty-first. See
+| Configuration (2026-12-30) | Search p50 | MRR | hit@1 | hit@3 |
+|---|---|---|---|---|
+| No reranking | ~0.11 s | 0.473 | 0.36 | 0.56 |
+| `ms-marco` (~23 MB) | ~7.7 s | 0.483 | 0.40 | 0.48 |
+| `jina-tiny` (~33 MB) | ~6.3 s | 0.420 | 0.28 | 0.52 |
+| `mmarco-ml` (~119 MB) | ~15.6 s | 0.374 | 0.24 | 0.40 |
+
+Warm cross-encoder only, pool 40, candidates padded to 1 800 characters
+(`cargo run --release -p devctx-rerank --example latency`):
+
+| Model | p50 | p95 | Peak RSS |
+|---|---|---|---|
+| `ms-marco` | 6.7 s | 9.2 s | 1.6 GB |
+| `jina-tiny` | 6.0 s | 7.9 s | 2.1 GB |
+| `mmarco-ml` | 13.6 s | 18.2 s | 3.6 GB |
+| `bge-base` | 36.8 s | 38.8 s | 4.2 GB |
+
+Reranking stays off by default: `ms-marco` is now practical enough to turn on
+when ordering matters, and it is the recommended key, but it still costs
+seconds per search and does not raise hit@3. See
 [Design Decisions ADR-15](08-design-decisions.md).
 
 Keyword (BM25) and hybrid search were not separately benchmarked. Hybrid runs

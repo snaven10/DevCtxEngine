@@ -286,5 +286,5 @@ un resultado vacío de código que no existe.
 se vuelve a encontrar alguna vez desde el código.
 
 **Suponer que el reranking ayudaría.** Está apagado por defecto porque se midió:
-dos órdenes de magnitud más lento, y el único modelo evaluado contra la suite
-empeoró los resultados. Ver [ADR-15](08-decisiones-de-diseno.md).
+`ms-marco` lleva una búsqueda tibia de ~0.11 s a ~7.7 s y apenas mueve el MRR
+(0.473 → 0.483) mientras baja el hit@3. Ver [ADR-15](08-decisiones-de-diseno.md).

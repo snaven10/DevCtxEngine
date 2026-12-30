@@ -87,7 +87,40 @@ pub fn list(configured: Option<&str>) -> Result<()> {
         println!("* currently configured for new projects (`{c}`).");
     }
     println!("{}", files_legend());
+    println!();
+    list_rerankers();
     Ok(())
+}
+
+/// Lightweight and built-in rerankers. Separate table: these are not embedding
+/// models, and picking one does not change the vector space.
+fn list_rerankers() {
+    println!("RERANKERS  (reranking.model; independent of the embedding model)");
+    println!(
+        "{:<12} {:<16} {:<10} {:<10} NOTES",
+        "MODEL", "LANGUAGES", "SIZE", "FILES"
+    );
+    for spec in devctx_rerank::catalog::MODELS {
+        let files = match spec.source {
+            devctx_rerank::catalog::Source::Builtin => "automatic",
+            devctx_rerank::catalog::Source::Hub { .. } => {
+                match devctx_rerank::download_ready(spec.key) {
+                    true => "ready",
+                    false => "download",
+                }
+            }
+        };
+        println!(
+            " {:<11} {:<16} {:<10} {:<10} {}",
+            spec.key, spec.languages, spec.size, files, spec.note
+        );
+    }
+    println!(
+        "\n`ms-marco` is the default key. `devctx models --download ms-marco` \
+         (or `mmarco-ml`, `jina-tiny`) fetches a lightweight ONNX into the shared cache.\n\
+         Non-English code or queries: use `mmarco-ml`. The BGE built-ins remain available \
+         and are much slower on CPU."
+    );
 }
 
 /// The footer of `devctx models`: what the FILES column means and the exact
@@ -104,6 +137,11 @@ fn files_legend() -> &'static str {
 
 /// `devctx models --download <key>` — fetch a user-defined ONNX model.
 pub fn download(key: &str) -> Result<PathBuf> {
+    // Embedding keys win when a name is shared (`bge-base` is both). The
+    // lightweight reranker keys are not embedding keys, so they land here.
+    if find_local(key).is_none() && devctx_rerank::catalog::find(key).is_some() {
+        return download_reranker(key);
+    }
     let spec = find_local(key).ok_or_else(|| {
         anyhow!("unknown model `{key}`; run `devctx models` to see what there is")
     })?;
@@ -160,6 +198,20 @@ pub fn download(key: &str) -> Result<PathBuf> {
         dir.display()
     );
     Ok(dir)
+}
+
+fn download_reranker(key: &str) -> Result<PathBuf> {
+    match devctx_rerank::catalog::find(key).map(|s| s.source) {
+        Some(devctx_rerank::catalog::Source::Builtin) => {
+            bail!("`{key}` needs no download: it is built in and fetched on first use.");
+        }
+        Some(devctx_rerank::catalog::Source::Hub { .. }) => {
+            let dir = devctx_rerank::download_model(key).map_err(|e| anyhow!("{e}"))?;
+            println!("Ready. Point a project at it with:\n    reranking:\n      model: {key}");
+            Ok(dir)
+        }
+        None => bail!("unknown reranker `{key}`"),
+    }
 }
 
 /// Ask which model to use, offering the registry.
