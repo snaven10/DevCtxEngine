@@ -4947,4 +4947,116 @@ public class A extends B implements C {
         );
         assert_eq!(devctx_store::compact::PENDING_FTS_KEY, PENDING_FTS_META_KEY);
     }
+
+    /// Indexing writes trigram rows, incremental edits refresh them, deletions
+    /// drop them, gitignored files never enter, and a path-list run (the
+    /// auto-sync / async index_repo shape) updates the same tables.
+    #[test]
+    fn trigram_index_follows_the_incremental_pipeline() {
+        let dir: PathBuf =
+            std::env::temp_dir().join(format!("devctx_trigram_pipe_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        git(&dir, &["init", "-q", "-b", "main"]);
+        write(&dir, ".gitignore", "secret/\n");
+        write(
+            &dir,
+            "src/auth.rs",
+            "pub fn verify_token(raw: &str) -> bool { !raw.is_empty() }\n",
+        );
+        write(&dir, "src/db.rs", "pub fn connect() {}\n");
+        write(&dir, "secret/hidden.rs", "pub fn verify_token() {}\n");
+        commit_all(&dir, "initial");
+
+        let store = Store::open_in_memory(DIM).unwrap();
+        index(&store, &dir);
+
+        let repo = dir.file_name().unwrap().to_str().unwrap();
+        // GitRepo short_name is the directory basename.
+        let hits = store
+            .trigram_candidates(repo, "main", &devctx_store::trigrams_of("verify_token"))
+            .unwrap();
+        assert_eq!(hits, vec!["src/auth.rs".to_string()], "{hits:?}");
+        assert!(store
+            .get_trigram_file(repo, "main", "secret/hidden.rs")
+            .unwrap()
+            .is_none());
+
+        write(
+            &dir,
+            "src/auth.rs",
+            "pub fn verify_session(raw: &str) -> bool { !raw.is_empty() }\n",
+        );
+        commit_all(&dir, "rename token helper");
+        index(&store, &dir);
+        let old = store
+            .trigram_candidates(repo, "main", &devctx_store::trigrams_of("verify_token"))
+            .unwrap();
+        assert!(old.is_empty(), "{old:?}");
+        let new = store
+            .trigram_candidates(repo, "main", &devctx_store::trigrams_of("verify_session"))
+            .unwrap();
+        assert_eq!(new, vec!["src/auth.rs".to_string()]);
+
+        std::fs::remove_file(dir.join("src/db.rs")).unwrap();
+        commit_all(&dir, "drop db");
+        index(&store, &dir);
+        assert!(store
+            .get_trigram_file(repo, "main", "src/db.rs")
+            .unwrap()
+            .is_none());
+
+        write(&dir, "src/watch.rs", "pub fn watched_symbol() {}\n");
+        let paths = vec!["src/watch.rs".to_string()];
+        run(IndexRequest {
+            store: &store,
+            embedder: &FakeEmbedder,
+            repo_root: &dir,
+            incremental: true,
+            model_name: "minilm-l6",
+            progress: None,
+            paths: Some(&paths),
+            exclude: &[],
+            hnsw: None,
+            embed_fingerprint: "test-fp",
+            branch: None,
+        })
+        .unwrap();
+        let watched = store
+            .trigram_candidates(repo, "main", &devctx_store::trigrams_of("watched_symbol"))
+            .unwrap();
+        assert_eq!(watched, vec!["src/watch.rs".to_string()]);
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// An index whose trigram tables were emptied (upgrade from a release
+    /// without them) is filled by the next incremental `index`, without a
+    /// `--full`.
+    #[test]
+    fn incremental_index_backfills_missing_trigram_rows() {
+        let dir: PathBuf =
+            std::env::temp_dir().join(format!("devctx_trigram_backfill_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        git(&dir, &["init", "-q", "-b", "main"]);
+        write(&dir, "lib.rs", "pub fn unique_backfill_token() {}\n");
+        commit_all(&dir, "one");
+        let store = Store::open_in_memory(DIM).unwrap();
+        index(&store, &dir);
+        let repo = dir.file_name().unwrap().to_str().unwrap();
+        store.drop_branch_trigrams(repo, "main").unwrap();
+        assert_eq!(store.trigram_file_count(repo, "main").unwrap(), 0);
+        index(&store, &dir);
+        assert!(store.trigram_file_count(repo, "main").unwrap() > 0);
+        let hits = store
+            .trigram_candidates(
+                repo,
+                "main",
+                &devctx_store::trigrams_of("unique_backfill_token"),
+            )
+            .unwrap();
+        assert_eq!(hits, vec!["lib.rs".to_string()]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

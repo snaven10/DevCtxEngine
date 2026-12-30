@@ -117,6 +117,7 @@ One DuckDB file per project holds everything:
 | `routes` | Framework-extracted HTTP routes and their handlers |
 | `memories` | Saved decisions, insights and notes |
 | `index_state`, `file_state`, `index_meta` | Incremental bookkeeping, and which extractor, link rules and embedding setup built each branch |
+| `trigram_files`, `trigram_postings` | Exact search (`grep`): file text and trigram postings, updated with the index |
 | `projects` | The registry — populated only in the central store |
 
 Vector search is `array_cosine_distance` over `FLOAT[n]`, a core DuckDB function
@@ -135,6 +136,7 @@ Three modes, one path:
 - **Vector** — embed the query, cosine search, rerank.
 - **Keyword** — BM25 over chunk text, no model needed.
 - **Hybrid** — both, fused by reciprocal rank.
+- **Exact (`grep`)** — trigram-backed substring and regex search; CLI `devctx grep`, MCP tool `grep`, `POST /grep`. Files larger than 1 MiB are recorded as skipped and are not searched.
 
 Fusion is by **rank**, never by score, and the same helper does it everywhere
 (`devctx_core::fuse_by_rank`). Scores from a vector similarity and a BM25 weight

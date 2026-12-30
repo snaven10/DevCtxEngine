@@ -415,6 +415,9 @@ impl Store {
             })?
             .collect::<std::result::Result<_, _>>()?;
         self.replace_file_routes(repo, to_branch, file, &routes, &stamp)?;
+        // Best-effort: a source indexed before the trigram tables existed has
+        // nothing to copy; the run's backfill rebuilds from the file content.
+        let _ = self.copy_trigram_file(repo, from_branch, to_branch, file);
 
         Ok((language, symbols.len(), chunks))
     }
@@ -470,6 +473,7 @@ impl Store {
                 "DELETE FROM index_meta WHERE repo_path = ? AND branch = ?",
                 params![repo_path, branch],
             )?;
+            self.drop_branch_trigrams(repo, branch)?;
             Ok(n as usize)
         })
     }

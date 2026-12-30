@@ -660,6 +660,17 @@ pub fn run(req: IndexRequest) -> Result<IndexResult> {
         }
     }
 
+    // Exact-search rows for files this run did not rewrite: an index from
+    // before the trigram tables, or a write that stored vectors and then
+    // died. Incremental runs never revisit an unchanged file, so the fill
+    // has to happen here rather than wait for `--full`.
+    if !result.cancelled {
+        if let Some(p) = req.progress {
+            p.phase("trigram");
+        }
+        ctx.backfill_trigrams(req.progress)?;
+    }
+
     // The link pass (PLAN-009 DD-6): after every file and the prune, before
     // the record and the extractor stamp. Skipped when the run wrote no graph
     // rows and owes no pass: nothing it could re-resolve has changed.
@@ -1042,6 +1053,12 @@ fn is_generated(path: &Path, content: &str) -> bool {
     content.lines().any(|l| l.len() > MINIFIED_LINE)
 }
 
+fn language_label(lang: Option<devctx_parse::Lang>, raw: Option<&str>) -> String {
+    lang.map(|l| l.name().to_string())
+        .or_else(|| raw.map(|s| s.to_string()))
+        .unwrap_or_default()
+}
+
 fn is_own_artifact(path: &Path) -> bool {
     path.components()
         .next()
@@ -1147,6 +1164,79 @@ fn stall_inside_write(nth: usize) {
 }
 
 impl Ctx<'_> {
+    /// Write trigram rows when they are missing or carry another hash.
+    fn sync_trigrams(&self, file: &str, language: &str, hash: &str, content: &str) -> Result<()> {
+        if self
+            .store
+            .trigram_file_hash(self.repo_short, self.branch, file)?
+            .as_deref()
+            == Some(hash)
+        {
+            return Ok(());
+        }
+        self.store.replace_trigram_file(
+            self.repo_short,
+            self.branch,
+            file,
+            language,
+            hash,
+            content,
+        )?;
+        Ok(())
+    }
+
+    /// Fill trigram rows `file_state` has and the trigram tables lack, and
+    /// drop trigram rows whose file is no longer indexed.
+    fn backfill_trigrams(&self, progress: Option<&dyn ProgressSink>) -> Result<()> {
+        let stale = self
+            .store
+            .trigram_stale_files(self.repo_short, self.repo_path, self.branch)?;
+        for (file, hash, language) in stale {
+            if let Some(p) = progress {
+                p.file(&file);
+            }
+            let read = match &self.read_from {
+                Some(b) => self.git.read_file_at(b, &file),
+                None => self.git.read_file(&file),
+            };
+            let Ok(content) = read else {
+                continue;
+            };
+            if content_hash(&content) != hash {
+                continue;
+            }
+            self.store.replace_trigram_file(
+                self.repo_short,
+                self.branch,
+                &file,
+                &language,
+                &hash,
+                &content,
+            )?;
+        }
+        if let Some(p) = progress {
+            p.phase("trigram");
+        }
+        let indexed: HashSet<String> = self
+            .store
+            .list_file_states(self.repo_path, self.branch)?
+            .into_iter()
+            .collect();
+        for row in self
+            .store
+            .list_trigram_files(self.repo_short, self.branch)?
+        {
+            if !indexed.contains(&row.file) {
+                if let Some(p) = progress {
+                    p.file(&row.file);
+                }
+                self.store
+                    .delete_trigram_file(self.repo_short, self.branch, &row.file)?;
+            }
+        }
+        Ok(())
+    }
+
     /// Does the exclude set (or our own artifacts rule) keep `file` out?
     fn is_excluded(&self, file: &str) -> bool {
         let path = Path::new(file);
@@ -1180,7 +1270,9 @@ impl Ctx<'_> {
             self.store
                 .delete_file_routes(self.repo_short, self.branch, file)?;
             self.store
-                .delete_file_state(self.repo_path, self.branch, file)
+                .delete_file_state(self.repo_path, self.branch, file)?;
+            self.store
+                .delete_trigram_file(self.repo_short, self.branch, file)
         })?;
         // Only a source's rows are graph rows (a README is none).
         if detect_lang(Path::new(file)).is_some() {
@@ -1232,6 +1324,8 @@ impl Ctx<'_> {
                 .get_file_hash(self.repo_path, self.branch, file)?
             {
                 if prev == hash {
+                    let language = language_label(lang, raw_lang);
+                    self.sync_trigrams(file, &language, &hash, &content)?;
                     result.files_skipped += 1;
                     return Ok(());
                 }
@@ -1294,10 +1388,21 @@ impl Ctx<'_> {
                     branch: self.branch.to_string(),
                     file_path: file.to_string(),
                     content_hash: hash.clone(),
-                    language,
+                    language: language.clone(),
                     symbol_count: symbols as i64,
                     chunk_count: chunks as i64,
                 })?;
+                // `copy_file_rows` copies trigrams when the source branch has
+                // them; a source from before the tables existed does not, so
+                // rebuild from the bytes this run already read.
+                self.store.replace_trigram_file(
+                    self.repo_short,
+                    self.branch,
+                    file,
+                    &language,
+                    &hash,
+                    &content,
+                )?;
                 Ok(Some((symbols, chunks)))
             })?;
             if let Some((symbols, chunks)) = copied {
@@ -1361,6 +1466,7 @@ impl Ctx<'_> {
                 && st.symbol_count == symbol_count as i64
                 && st.language == language
             {
+                self.sync_trigrams(file, &language, &hash, &content)?;
                 self.indexed.insert(file.to_string());
                 result.files_unchanged += 1;
                 result.symbols += symbol_count;
@@ -1393,6 +1499,14 @@ impl Ctx<'_> {
                 symbol_count: symbol_count as i64,
                 chunk_count: chunk_count as i64,
             })?;
+            self.store.replace_trigram_file(
+                self.repo_short,
+                self.branch,
+                file,
+                &language,
+                &hash,
+                &content,
+            )?;
             Ok(())
         })?;
         self.indexed.insert(file.to_string());

@@ -16,6 +16,8 @@ devctx repo-map --max-tokens 1024  # ranked signatures, within a token budget
 devctx search "connect to a database" --limit 5
 devctx search "expired token" --keyword
 devctx search "connect to a database" --hybrid --format json
+devctx grep "verify_token"                 # exact substring, trigram index
+devctx grep "fn verify_.*" --regex
 devctx remember "We chose Postgres for JSONB" --type decision --topic db-engine
 devctx recall "which database did we pick"
 devctx mcp                         # MCP server over stdio (for AI agents/editors)

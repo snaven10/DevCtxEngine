@@ -28,6 +28,7 @@ rara existe por un incidente en producción.
 | La pregunta que tenés | La herramienta |
 |---|---|
 | ¿Dónde está el código sobre X? | `search` |
+| ¿Dónde aparece este identificador o regex? | `grep` |
 | Sé el nombre — mostrame la cosa | `read_symbol` |
 | ¿Qué llama a esto? | `get_references` |
 | ¿Qué se rompe si lo cambio? | `impact_analysis` |

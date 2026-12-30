@@ -4,6 +4,15 @@ Notable changes per release. Dates are tag dates. The plan behind 0.8.3 – 0.9.
 is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 `plans/PLAN-009-grafo-estatico-y-contexto/`.
 
+## Unreleased
+
+- Exact substring and regex search (`devctx grep`, MCP tool `grep`, `POST /grep`)
+  backed by a trigram index maintained with the incremental indexing pipeline,
+  including async `index_repo` and auto-sync. Case, language and path filters;
+  timeouts and result caps. Compact MCP output supported. Files larger than
+  1 MiB are left out of exact search and recorded so they do not keep the
+  trigram index marked stale.
+
 ## 0.11.0 — 2026-12-22
 
 Fixes and agent-facing tools on top of 0.10.0: sandboxing and offline

@@ -24,6 +24,7 @@ mod state;
 mod store;
 mod symbols;
 mod traverse;
+mod trigram;
 
 pub use dispatch::{
     DISPATCH_DEPTH, DISPATCH_MAX_ORIGINS_PER_EQUIVALENT, DISPATCH_MAX_PER_NODE, DISPATCH_MAX_ROWS,
@@ -56,6 +57,7 @@ pub use traverse::{
     Traversal, TraverseDirection, TraverseEdge, TraverseEnd, TraverseNode, TraverseOptions,
     TRAVERSE_KINDS, TRAVERSE_MAX_DEPTH,
 };
+pub use trigram::{trigrams_of, TrigramFile, MAX_TRIGRAM_FILE_BYTES};
 
 #[cfg(test)]
 mod tests {

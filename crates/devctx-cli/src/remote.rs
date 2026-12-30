@@ -1220,6 +1220,21 @@ impl Remote {
         serde_json::from_str(&body).context("parsing the server's index progress")
     }
 
+    pub fn grep(&self, opts: &devctx_mcp::state::GrepOpts) -> Result<String> {
+        self.post(
+            "/grep",
+            serde_json::json!({
+                "pattern": opts.pattern,
+                "regex": opts.regex,
+                "case_sensitive": opts.case_sensitive,
+                "language": opts.language,
+                "path": opts.path,
+                "limit": opts.limit,
+                "timeout_ms": opts.timeout_ms,
+            }),
+        )
+    }
+
     pub fn search(
         &self,
         query: &str,

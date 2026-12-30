@@ -121,6 +121,7 @@ Un fichero DuckDB por proyecto lo guarda todo:
 | `routes` | Rutas HTTP extraídas del framework y sus handlers |
 | `memories` | Decisiones, ideas y notas guardadas |
 | `index_state`, `file_state`, `index_meta` | Contabilidad incremental, y qué extractor, reglas de enlace y configuración de embedding construyeron cada rama |
+| `trigram_files`, `trigram_postings` | Búsqueda exacta (`grep`): texto de cada fichero y postings de trigramas, al día con el índice. Los ficheros de más de 1 MiB quedan como fila marcadora (hash, sin texto) |
 | `projects` | El registro — solo se puebla en el store central |
 
 La búsqueda vectorial es `array_cosine_distance` sobre `FLOAT[n]`, una función
@@ -140,6 +141,7 @@ Tres modos, un solo camino:
 - **Vectorial** — embeber la consulta, búsqueda coseno, rerank.
 - **Palabras clave** — BM25 sobre el texto del chunk, sin necesidad de modelo.
 - **Híbrida** — ambas, fusionadas por rango recíproco.
+- **Exacta (`grep`)** — subcadena o regex sobre un índice de trigramas; CLI `devctx grep`, herramienta MCP `grep`, `POST /grep`. Los ficheros de más de 1 MiB se registran como omitidos y no se buscan.
 
 La fusión es por **rango**, nunca por score, y lo hace el mismo helper en todas
 partes (`devctx_core::fuse_by_rank`). Los scores de una similitud vectorial y de

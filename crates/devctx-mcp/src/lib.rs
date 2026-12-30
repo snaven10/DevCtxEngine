@@ -1,6 +1,6 @@
 //! `devctx-mcp` — Model Context Protocol server (stdio) exposing DevCtxEngine to agents.
 //!
-//! 28 tools over the indexing pipeline: code (`search`, `read_file`,
+//! 29 tools over the indexing pipeline: code (`search`, `grep`, `read_file`,
 //! `read_symbol`, `get_references`, `impact_analysis`, `detect_changes`, `traverse`, `repo_map`, `skeleton`,
 //! `summarize`), routes,
 //! memory, and project/index management. Built on the official `rmcp` SDK.
@@ -69,6 +69,39 @@ struct SearchReq {
     /// demoted). An explicit `kind` wins over this.
     #[serde(default)]
     include_tests: Option<bool>,
+    /// Output format: `"json"` (default) or `"compact"`.
+    #[serde(default)]
+    format: Option<String>,
+}
+
+/// Parameters for the `grep` tool.
+#[derive(serde::Deserialize, rmcp::schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
+struct GrepReq {
+    /// Answer this call from a different project than the one bound (this call only).
+    #[serde(default)]
+    project: Option<String>,
+    /// Literal substring, or a regular expression when `regex` is true.
+    pattern: String,
+    /// Treat `pattern` as a regular expression (default false: literal substring).
+    #[serde(default)]
+    regex: Option<bool>,
+    /// Match case (default true). False is ASCII-insensitive for literals and
+    /// Unicode-insensitive for regexes.
+    #[serde(default)]
+    case_sensitive: Option<bool>,
+    /// Restrict to a language, e.g. "rust" or "python".
+    #[serde(default)]
+    language: Option<String>,
+    /// Repo-relative path prefix or glob (`src/`, `src/*.rs`).
+    #[serde(default)]
+    path: Option<String>,
+    /// Maximum number of hits (default 50, max 500).
+    #[serde(default)]
+    limit: Option<usize>,
+    /// Wall-clock budget in milliseconds (default 5000, max 30000).
+    #[serde(default)]
+    timeout_ms: Option<u64>,
     /// Output format: `"json"` (default) or `"compact"`.
     #[serde(default)]
     format: Option<String>,
@@ -1130,6 +1163,36 @@ impl DevctxServer {
         .await
         {
             Ok(out) => Self::emit("search", format.as_deref(), Self::annotate(out, resolved)),
+            Err(e) if state::is_validation_error(&e.message) => {
+                Err(ErrorData::invalid_params(e.message, None))
+            }
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Exact substring or regex search over the trigram index.
+    #[tool(
+        description = "Exact substring or regex search over indexed files, backed by a \
+        trigram index. Use this for identifiers and patterns; use `search` for meaning. \
+        Returns file, line and snippet. Flags: regex, case_sensitive (default true), \
+        language, path (prefix or glob), limit, timeout_ms. Only files the index holds \
+        are searched (same ignore rules as indexing; paths stay inside the repository). \
+        Pass format: \"compact\" for markdown."
+    )]
+    async fn grep(&self, Parameters(req): Parameters<GrepReq>) -> Result<String, ErrorData> {
+        let format = req.format.clone();
+        let (backend, resolved) = self.backend_for(req.project.as_deref())?;
+        let opts = state::GrepOpts {
+            pattern: req.pattern,
+            regex: req.regex.unwrap_or(false),
+            case_sensitive: req.case_sensitive.unwrap_or(true),
+            language: req.language,
+            path: req.path,
+            limit: req.limit.unwrap_or(devctx_search::grep::DEFAULT_LIMIT),
+            timeout_ms: req.timeout_ms,
+        };
+        match run_blocking(move || backend.grep(&opts)).await {
+            Ok(out) => Self::emit("grep", format.as_deref(), Self::annotate(out, resolved)),
             Err(e) if state::is_validation_error(&e.message) => {
                 Err(ErrorData::invalid_params(e.message, None))
             }

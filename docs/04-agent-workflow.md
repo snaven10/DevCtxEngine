@@ -28,6 +28,7 @@ weird branch exists because of a production incident.
 | The question you have | The tool |
 |---|---|
 | Where is the code about X? | `search` |
+| Where does this identifier or regex occur? | `grep` |
 | I know the name — show me the thing | `read_symbol` |
 | What calls this? | `get_references` |
 | What breaks if I change it? | `impact_analysis` |
