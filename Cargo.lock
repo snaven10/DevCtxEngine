@@ -1238,6 +1238,8 @@ dependencies = [
  "devctx-embed",
  "devctx-rerank",
  "devctx-store",
+ "regex",
+ "regex-syntax",
  "thiserror 2.0.20",
 ]
 

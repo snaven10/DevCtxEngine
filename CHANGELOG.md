@@ -6,6 +6,13 @@ is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 
 ## Unreleased
 
+- Exact substring and regex search (`devctx grep`, MCP tool `grep`, `POST /grep`)
+  backed by a trigram index maintained with the incremental indexing pipeline,
+  including async `index_repo` and auto-sync. Case, language and path filters;
+  timeouts and result caps. Compact MCP output supported. Files larger than
+  1 MiB are left out of exact search and recorded so they do not keep the
+  trigram index marked stale.
+
 ### Compressed skeleton (`compress`)
 
 - New tool `compress` (CLI `devctx compress`, MCP `compress`, `GET /compress`):

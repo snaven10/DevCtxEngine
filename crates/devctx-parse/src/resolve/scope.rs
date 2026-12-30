@@ -445,7 +445,7 @@ impl Scopes {
                 };
                 let first = callee.split('.').next().unwrap_or(callee);
                 let at = p.init.unwrap_or(p.name_node);
-                !out.lookup(at, first).is_some_and(|b| !b.func)
+                out.lookup(at, first).is_none_or(|b| b.func)
             });
             let (ty, via) = match inferred {
                 Some((t, Via::Static)) => (Some(t), Via::Static),

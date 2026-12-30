@@ -299,6 +299,7 @@ server starts unbound when launched outside a repository; the agent calls
 ```bash
 devctx projects list                  # real file counts, not "never indexed"
 devctx search "some behaviour you know exists"
+devctx grep "verify_token"           # exact identifier; `--regex` for a pattern
 devctx recall "something you wrote down"
 ```
 
@@ -341,11 +342,14 @@ the database. `serve --stop` only signals a process it can verify is this
 project's server; on Windows, and for a PID it cannot verify, it exits non-zero
 and tells you how to release the lock by hand.
 
-**Tool answers are objects.** `search`, `search_routes`, `routes_for_handler`,
+**Tool answers are objects.** `search`, `grep`, `search_routes`, `routes_for_handler`,
 `search_project` and group search return `{results|routes, omitted?,
 branch_fallback?, warning?}`, never a bare array. Check `omitted` and
 `branch_fallback` before trusting an empty or short answer, and `warning` /
 `extractor_stale` before trusting the graph (fix: `devctx index --full`).
+`grep` is exact substring / regex search (trigram index). `index_status`
+reports `trigram_ready`; if it is false, run `devctx index` (incremental is
+enough) so the trigram rows catch up.
 `repo_map`, `skeleton` and `compress` answer text (JSON with `format: "json"`).
 `compress` is the signatures-only view of a path or glob; `devctx compress --help`.
 

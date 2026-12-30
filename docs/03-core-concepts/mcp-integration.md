@@ -153,13 +153,14 @@ and delete the file).
 
 ## The tools
 
-29 tools, grouped by what they answer.
+30 tools, grouped by what they answer.
 
 ### Code
 
 | Tool | Answers |
 |---|---|
 | `search` | *Where is the code about X?* Modes: `vector` (default), `keyword` (BM25), `hybrid` (RRF). Filters: `language`, `kind`, `include_tests`; see [Search](search.md) |
+| `grep` | *Where does this identifier or regex occur?* Exact substring or regex over the trigram index. Flags: `regex`, `case_sensitive`, `language`, `path`, `limit`, `timeout_ms`. Hits are file, line and snippet |
 | `read_file` | The file, optionally a 1-based inclusive line range |
 | `read_symbol` | A symbol's definition, code, file, line range and kind — when you know the name. A miss answers with `suggestions` and, for library calls, `external: true` |
 | `get_references` | Every call site of a symbol, one per occurrence, with `confidence` and `via`; `min_confidence: "low"` adds the ambiguous ones, `kinds` other relations (see [Symbol graph](symbol-graph.md#get_referencessymbol--who-calls-this)) |
@@ -299,7 +300,7 @@ the junction row is missing but the memory's `files` names the file.
 
 ## Discovery
 
-On `tools/list` the server returns all 28 definitions with JSON Schema
+On `tools/list` the server returns all 30 definitions with JSON Schema
 parameters, declared upfront. The client validates arguments before each call.
 There is no runtime discovery step.
 

@@ -163,6 +163,32 @@ enum Command {
         #[arg(long)]
         no_tests: bool,
     },
+    /// Exact substring or regex search over indexed files (trigram index).
+    Grep {
+        /// Literal substring, or a regex when `--regex` is set.
+        pattern: String,
+        /// Treat `pattern` as a regular expression.
+        #[arg(long)]
+        regex: bool,
+        /// Ignore case (literal: ASCII; regex: Unicode).
+        #[arg(long, short = 'i')]
+        ignore_case: bool,
+        /// Restrict to a language (store `language` value).
+        #[arg(long)]
+        language: Option<String>,
+        /// Repo-relative path prefix or glob (`src/`, `src/*.rs`).
+        #[arg(long)]
+        path: Option<String>,
+        /// Maximum hits.
+        #[arg(long, default_value_t = 50)]
+        limit: usize,
+        /// Wall-clock budget in milliseconds.
+        #[arg(long, default_value_t = 5000)]
+        timeout_ms: u64,
+        /// Output format.
+        #[arg(long, value_enum, default_value_t = OutputFormat::Table)]
+        format: OutputFormat,
+    },
     /// Run the MCP server over stdio, or `mcp configure` a client.
     Mcp {
         /// Project root for the server (defaults to discovery from the cwd).
@@ -768,6 +794,25 @@ fn main() -> Result<()> {
                 kind,
                 include_tests: no_tests.then_some(false),
             },
+        ),
+        Command::Grep {
+            pattern,
+            regex,
+            ignore_case,
+            language,
+            path,
+            limit,
+            timeout_ms,
+            format,
+        } => cmd_grep(
+            pattern,
+            regex,
+            ignore_case,
+            language,
+            path,
+            limit,
+            timeout_ms,
+            format,
         ),
         Command::Mcp {
             project,
@@ -4987,6 +5032,72 @@ fn cmd_search(
         OutputFormat::Json => render_json(&hits)?,
     };
     println!("{out}");
+    Ok(())
+}
+
+/// `devctx grep` — exact substring / regex search over the trigram index.
+#[allow(clippy::too_many_arguments)]
+fn cmd_grep(
+    pattern: String,
+    regex: bool,
+    ignore_case: bool,
+    language: Option<String>,
+    path: Option<String>,
+    limit: usize,
+    timeout_ms: u64,
+    format: OutputFormat,
+) -> Result<()> {
+    let cfg = load_project()?;
+    let opts = devctx_mcp::state::GrepOpts {
+        pattern,
+        regex,
+        case_sensitive: !ignore_case,
+        language,
+        path,
+        limit,
+        timeout_ms: Some(timeout_ms),
+    };
+    if let Some(r) = remote::ensure_cli(&cfg)? {
+        let json = r.grep(&opts)?;
+        print_grep(&json, format)?;
+        return Ok(());
+    }
+    // Direct path: same handler the server uses, so ignore rules and the
+    // sandbox stay one implementation.
+    std::env::set_var("DEVCTX_NO_AUTOSERVE", "1");
+    let state = devctx_mcp::state::AppState::build(cfg)?;
+    let json = devctx_mcp::state::do_grep(&state, &opts).map_err(|e| anyhow::anyhow!(e))?;
+    print_grep(&json, format)
+}
+
+fn print_grep(json: &str, format: OutputFormat) -> Result<()> {
+    if format == OutputFormat::Json {
+        println!("{json}");
+        return Ok(());
+    }
+    let v: serde_json::Value = serde_json::from_str(json)?;
+    let results = v
+        .get("results")
+        .and_then(|r| r.as_array())
+        .cloned()
+        .unwrap_or_default();
+    if results.is_empty() {
+        println!("no matches");
+        return Ok(());
+    }
+    for hit in results {
+        let file = hit.get("file").and_then(|f| f.as_str()).unwrap_or("");
+        let line = hit.get("line").and_then(|l| l.as_u64()).unwrap_or(0);
+        let snippet = hit.get("snippet").and_then(|s| s.as_str()).unwrap_or("");
+        println!("{file}:{line}:{snippet}");
+    }
+    if v.get("truncated").and_then(|t| t.as_bool()) == Some(true) {
+        let why = v
+            .get("truncated_reason")
+            .and_then(|r| r.as_str())
+            .unwrap_or("limit");
+        eprintln!("truncated ({why})");
+    }
     Ok(())
 }
 

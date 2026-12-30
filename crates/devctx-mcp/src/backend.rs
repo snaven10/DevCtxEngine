@@ -11,14 +11,14 @@ use crate::compress::CompressQuery;
 use crate::repo_map::RepoMapQuery;
 use crate::skeleton::SkeletonQuery;
 use crate::state::{
-    do_backfill_links, do_build_context_with, do_compress, do_detect_changes, do_impact_with,
-    do_index, do_index_job, do_index_progress, do_index_status, do_list_projects,
+    do_backfill_links, do_build_context_with, do_compress, do_detect_changes, do_grep,
+    do_impact_with, do_index, do_index_job, do_index_progress, do_index_status, do_list_projects,
     do_memories_by_file, do_memories_by_symbol, do_memory_context, do_memory_forget,
     do_memory_move, do_memory_refs, do_memory_stats, do_plan_status, do_read_file, do_read_symbol,
     do_recall_scoped, do_references_with, do_remember, do_remember_shared, do_repo_map,
     do_routes_for_handler, do_search, do_search_project, do_search_routes, do_skeleton,
-    do_summarize, do_traverse, parse_mode, AppState, ContextOpts, DetectQuery, MemoriesOpts, Page,
-    PlanListOpts, TraverseQuery,
+    do_summarize, do_traverse, parse_mode, AppState, ContextOpts, DetectQuery, GrepOpts,
+    MemoriesOpts, Page, PlanListOpts, TraverseQuery,
 };
 
 /// Connection to a shared server the MCP routes through.
@@ -455,6 +455,29 @@ impl Backend {
         let mode = mode.unwrap_or_else(|| "vector".into());
         parse_mode(Some(&mode))?;
         do_search_project(project, query, limit, language, &mode, sel)
+    }
+
+    pub fn grep(&self, opts: &GrepOpts) -> Result<String, String> {
+        match self {
+            Backend::Local(s) => {
+                crate::autosync::kick_if_stale(s);
+                do_grep(s, opts)
+            }
+            Backend::Remote(r, _) => r
+                .post(
+                    "/grep",
+                    json!({
+                        "pattern": opts.pattern,
+                        "regex": opts.regex,
+                        "case_sensitive": opts.case_sensitive,
+                        "language": opts.language,
+                        "path": opts.path,
+                        "limit": opts.limit,
+                        "timeout_ms": opts.timeout_ms,
+                    }),
+                )
+                .map(|raw| ensure_object(raw, "results")),
+        }
     }
 
     pub fn read_file(

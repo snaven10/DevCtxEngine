@@ -51,7 +51,7 @@ const EN: &str = "\
 Commands by job:
   Set up        init · models · mcp configure · projects add
   Index         index · reindex · watch · hooks install · status · repair · compact · scip import
-  Read code     search · symbol · context · map · skeleton · compress · impact · detect-changes · traverse · routes · summarize
+  Read code     search · grep · symbol · context · map · skeleton · compress · impact · detect-changes · traverse · routes · summarize
   Memory        remember · recall · memory-stats · memory-forget · memories export|import
   Interfaces    tui · web · api · mcp · serve
 
@@ -82,7 +82,7 @@ const ES: &str = "\
 Comandos por tarea:
   Configurar    init · models · mcp configure · projects add
   Indexar       index · reindex · watch · hooks install · status · repair · compact · scip import
-  Leer código   search · symbol · context · map · skeleton · compress · impact · detect-changes · traverse · routes · summarize
+  Leer código   search · grep · symbol · context · map · skeleton · compress · impact · detect-changes · traverse · routes · summarize
   Memoria       remember · recall · memory-stats · memory-forget · memories export|import
   Interfaces    tui · web · api · mcp · serve
 
@@ -148,7 +148,7 @@ mod tests {
     fn every_group_of_commands_is_represented() {
         let t = text(Language::En);
         for cmd in [
-            "init", "index", "search", "remember", "recall", "tui", "mcp",
+            "init", "index", "search", "grep", "remember", "recall", "tui", "mcp",
         ] {
             assert!(t.contains(cmd), "{cmd} missing");
         }

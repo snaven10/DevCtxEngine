@@ -16,6 +16,8 @@ devctx repo-map --max-tokens 1024  # ranked signatures, within a token budget
 devctx search "connect to a database" --limit 5
 devctx search "expired token" --keyword
 devctx search "connect to a database" --hybrid --format json
+devctx grep "verify_token"                 # exact substring, trigram index
+devctx grep "fn verify_.*" --regex
 devctx remember "We chose Postgres for JSONB" --type decision --topic db-engine
 devctx recall "which database did we pick"
 devctx mcp                         # MCP server over stdio (for AI agents/editors)
@@ -254,7 +256,7 @@ reports `mcp.binary_replaced`). Details in
 | `devctx-index` | pipeline: git diff → parse → chunk → embed → store (incremental) | F4 |
 | `devctx-rerank` | cross-encoder reranking (fastembed BGE) + no-op fallback | F5 |
 | `devctx-search` | search orchestration: vector / keyword / hybrid (RRF) + rerank | F8 |
-| `devctx-mcp` | MCP server (rmcp, stdio): 29 tools for search, graph, routes, memory, and index management | F6 |
+| `devctx-mcp` | MCP server (rmcp, stdio): 30 tools for search, graph, routes, memory, and index management | F6 |
 | `devctx-memory` | memory engine: remember (dedup) + recall (intro/chunk blend) | F7 |
 | `devctx-summarize` | summarization: extractive (default) + OpenAI + local flan-t5 | F9 |
 | `devctx-api` | HTTP REST API (axum) reusing the MCP engine, Bearer-token auth | F9 |

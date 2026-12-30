@@ -13,10 +13,17 @@ pub fn init_schema(conn: &Connection, dim: usize) -> Result<()> {
     conn.execute_batch(&vectors_ddl(dim))?;
     drop_legacy_memory_ref_pk(conn);
     // Tables a release added to an existing database: `index_meta` (0.8.3),
-    // `symbols` and `edges` (PLAN-009).
-    let had_all = ["index_meta", "symbols", "edges"]
-        .iter()
-        .all(|t| table_exists(conn, t));
+    // `symbols` and `edges` (PLAN-009), `trigram_files` and `trigram_postings`
+    // (exact substring / regex search).
+    let had_all = [
+        "index_meta",
+        "symbols",
+        "edges",
+        "trigram_files",
+        "trigram_postings",
+    ]
+    .iter()
+    .all(|t| table_exists(conn, t));
     conn.execute_batch(RELATIONAL_DDL)?;
     // `symbols.content_hash` and `edges.hint` came after the tables, before
     // any release: a database written by a development build of PLAN-009
@@ -397,5 +404,32 @@ CREATE TABLE IF NOT EXISTS branch_lineage (
     base_branch       VARCHAR,
     merge_base_commit VARCHAR,
     PRIMARY KEY (repo_path, branch)
+);
+
+-- Exact substring / regex search. One row per indexed file (the bytes the
+-- matcher reads) and one posting per (file, trigram). Trigrams are stored as
+-- six hex digits of the lowercased 3-byte window, so a VARCHAR never has to
+-- hold a split UTF-8 sequence.
+--
+-- No PRIMARY KEY, UNIQUE or ART index: uniqueness is the writer's job (it
+-- deletes a file's rows and appends them again), for the reason given above
+-- `projects`. Candidate lookup is a scan of the postings of one branch, which
+-- DuckDB does in milliseconds on a repository of a few thousand files.
+-- A file larger than 1 MiB is a marker row: hash set, content empty, no
+-- postings, so it is not reported stale and exact search skips it.
+CREATE TABLE IF NOT EXISTS trigram_files (
+    repo         VARCHAR,
+    branch       VARCHAR,
+    file         VARCHAR,
+    language     VARCHAR,
+    content_hash VARCHAR,
+    content      VARCHAR
+);
+
+CREATE TABLE IF NOT EXISTS trigram_postings (
+    repo    VARCHAR,
+    branch  VARCHAR,
+    trigram VARCHAR,
+    file    VARCHAR
 );
 "#;

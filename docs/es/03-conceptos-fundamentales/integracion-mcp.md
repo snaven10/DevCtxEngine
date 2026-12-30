@@ -160,13 +160,14 @@ manuales (`kill <pid>` y borrar el archivo).
 
 ## Las herramientas
 
-29 herramientas, agrupadas por lo que responden.
+30 herramientas, agrupadas por lo que responden.
 
 ### Código
 
 | Herramienta | Responde |
 |---|---|
 | `search` | *¿Dónde está el código sobre X?* Modos: `vector` (default), `keyword` (BM25), `hybrid` (RRF). Filtros: `language`, `kind`, `include_tests`; ver [Búsqueda](busqueda.md) |
+| `grep` | *¿Dónde aparece este identificador o regex?* Subcadena exacta o regex sobre el índice de trigramas. Flags: `regex`, `case_sensitive`, `language`, `path`, `limit`, `timeout_ms`. Los hits son archivo, línea y fragmento |
 | `read_file` | El archivo, opcionalmente un rango de líneas inclusivo desde 1 |
 | `read_symbol` | La definición de un símbolo, su código, archivo, rango y tipo — cuando sabés el nombre. Si no la encuentra responde con `suggestions` y, para llamadas a librerías, `external: true` |
 | `get_references` | Cada sitio de llamada de un símbolo, uno por ocurrencia, con `confidence` y `via`; `min_confidence: "low"` agrega las ambiguas, `kinds` otras relaciones (ver [Grafo de símbolos](grafo-de-simbolos.md#get_referencessímbolo--quién-llama-a-esto)) |
@@ -310,7 +311,7 @@ los `files` de la memoria nombran el archivo.
 
 ## Descubrimiento
 
-En `tools/list` el servidor devuelve las 28 definiciones con parámetros en JSON
+En `tools/list` el servidor devuelve las 30 definiciones con parámetros en JSON
 Schema, declaradas de entrada. El cliente valida los argumentos antes de cada
 llamada. No hay paso de descubrimiento en tiempo de ejecución.
 
