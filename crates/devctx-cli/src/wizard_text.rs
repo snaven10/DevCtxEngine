@@ -4,7 +4,7 @@
 //! than as a table of translations, and so adding a language is one `match` arm
 //! rather than an edit to every prompt.
 //!
-//! The strings state consequences, not categories: "1–2 s becomes 180 s" rather
+//! The strings state consequences, not categories: "~0.1 s becomes ~8 s" rather
 //! than "reranking". Someone is choosing between options they have not
 //! measured, and the number is the argument.
 
@@ -245,10 +245,10 @@ impl Text {
         self.pick("Reranking", "Reordenamiento")
     }
     pub fn rerank_off(&self) -> &'static str {
-        self.pick("Off — 1–2 s per search", "Apagado — 1–2 s por búsqueda")
+        self.pick("Off — ~0.1 s per search", "Apagado — ~0.1 s por búsqueda")
     }
     pub fn rerank_on(&self) -> &'static str {
-        self.pick("On — 180 s per search", "Encendido — 180 s por búsqueda")
+        self.pick("On — ~8 s per search", "Encendido — ~8 s por búsqueda")
     }
     pub fn rerank_note(&self) -> &'static str {
         self.pick(
@@ -404,8 +404,8 @@ mod tests {
     #[test]
     fn the_measurements_appear_in_both_languages() {
         for t in [Text::new(Language::En), Text::new(Language::Es)] {
-            assert!(t.rerank_on().contains("180"), "{}", t.rerank_on());
-            assert!(t.rerank_off().contains("1–2"), "{}", t.rerank_off());
+            assert!(t.rerank_on().contains("~8 s"), "{}", t.rerank_on());
+            assert!(t.rerank_off().contains("~0.1 s"), "{}", t.rerank_off());
             assert!(t.hnsw_on().contains("49"), "{}", t.hnsw_on());
             assert!(t.hnsw_off().contains("84"), "{}", t.hnsw_off());
         }

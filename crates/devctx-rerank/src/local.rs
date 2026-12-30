@@ -1,14 +1,13 @@
 //! fastembed-backed cross-encoder reranker.
 //!
 //! fastembed ships four rerankers and none of them is lightweight: the
-//! `ms-marco-MiniLM-L-12-v2` class of cross-encoder is absent entirely. The
-//! built-ins are all heavyweight — `bge-reranker-base` is an XLM-RoBERTa whose
-//! 250k-token vocabulary alone puts it past a gigabyte on disk — and reranking
-//! is already the most expensive stage of a search by two orders of magnitude.
+//! `ms-marco-MiniLM` class of cross-encoder is absent entirely. The built-ins
+//! are all heavyweight — `bge-reranker-base` is an XLM-RoBERTa whose 250k-token
+//! vocabulary alone puts it past a gigabyte on disk.
 //!
-//! So a user-supplied ONNX is a first-class option here, exactly as it is for
-//! embeddings: set `reranking.model_dir` and an `ms-marco`-class model can be
-//! used instead.
+//! The lightweight keys (`ms-marco`, `mmarco-ml`, `jina-tiny`) are downloaded
+//! into the shared cache and loaded through the same user-defined path as
+//! `reranking.model_dir`.
 
 use std::path::Path;
 
@@ -19,21 +18,25 @@ use fastembed::{
     TextRerank, TokenizerFiles, UserDefinedRerankingModel,
 };
 
+use crate::catalog::{self, Source};
+use crate::download;
 use crate::error::{RerankError, Result};
 use crate::provider::{Ranked, Reranker};
 
 /// Default reranker model key.
-pub const DEFAULT_MODEL: &str = "bge-base";
+pub const DEFAULT_MODEL: &str = "ms-marco";
 
 /// Model key meaning "load whatever is in `model_dir`".
 pub const CUSTOM_MODEL: &str = "custom";
 
 /// Conventional ONNX file names, tried before falling back to any `.onnx`.
 const ONNX_CANDIDATES: &[&str] = &[
+    "onnx/model_quint8_avx2.onnx",
+    "onnx/model_qint8_arm64.onnx",
+    "onnx/model_quantized.onnx",
     "model.onnx",
     "onnx/model.onnx",
     "model_quantized.onnx",
-    "onnx/model_quantized.onnx",
 ];
 
 /// Locate the ONNX weights in a model directory.
@@ -133,7 +136,7 @@ fn init_on<T>(
 
 /// A fastembed cross-encoder reranker.
 /// Candidates shown to the cross-encoder unless configured otherwise.
-const DEFAULT_POOL: usize = 100;
+const DEFAULT_POOL: usize = 40;
 
 /// Candidates scored per forward pass.
 ///
@@ -147,13 +150,14 @@ const DEFAULT_POOL: usize = 100;
 /// Batching trades a little speed for a bound on that. The text itself is not
 /// the problem: fastembed already truncates each candidate to the model's
 /// maximum length, so trimming it first would change nothing.
-const BATCH: usize = 16;
+const DEFAULT_BATCH: usize = 16;
 
 pub struct LocalReranker {
     /// Falls back to a CPU rebuild if inference fails while on CUDA.
     model: CudaFallback<TextRerank, RerankError>,
     name: String,
     pool: usize,
+    batch: usize,
 }
 
 impl LocalReranker {
@@ -164,22 +168,42 @@ impl LocalReranker {
     }
 
     /// Load the reranker named by `key` (downloads/caches on first use).
-    pub fn load(key: &str, model_dir: Option<&Path>, device: Device) -> Result<Self> {
-        let (text_rerank, on_cuda) = build(key, model_dir, device)?;
+    pub fn load(
+        key: &str,
+        model_dir: Option<&Path>,
+        device: Device,
+        offline: bool,
+        batch_size: usize,
+    ) -> Result<Self> {
+        let (text_rerank, on_cuda) = build(key, model_dir, device, offline)?;
         let (rebuild_key, rebuild_dir) = (key.to_string(), model_dir.map(Path::to_path_buf));
         let model = CudaFallback::new("reranking", text_rerank, on_cuda, move || {
-            build(&rebuild_key, rebuild_dir.as_deref(), Device::Cpu).map(|(m, _)| m)
+            build(&rebuild_key, rebuild_dir.as_deref(), Device::Cpu, offline).map(|(m, _)| m)
         });
         Ok(Self {
             model,
-            name: key.to_string(),
+            name: if key.is_empty() {
+                DEFAULT_MODEL.to_string()
+            } else {
+                key.to_string()
+            },
             pool: DEFAULT_POOL,
+            batch: if batch_size == 0 {
+                DEFAULT_BATCH
+            } else {
+                batch_size
+            },
         })
     }
 }
 
 /// Build the model for `key`, or from `model_dir` when given, on `device`.
-fn build(key: &str, model_dir: Option<&Path>, device: Device) -> Result<(TextRerank, bool)> {
+fn build(
+    key: &str,
+    model_dir: Option<&Path>,
+    device: Device,
+    offline: bool,
+) -> Result<(TextRerank, bool)> {
     // A directory wins over the key: it is the only way to run a
     // cross-encoder fastembed does not ship, which is the whole point of it.
     if let Some(dir) = model_dir {
@@ -191,7 +215,18 @@ fn build(key: &str, model_dir: Option<&Path>, device: Device) -> Result<(TextRer
         ));
     }
 
-    let model = model_for(key)?;
+    let resolved = if key.is_empty() { DEFAULT_MODEL } else { key };
+    if let Some(spec) = catalog::find(resolved) {
+        if matches!(spec.source, Source::Hub { .. }) {
+            let dir = download::ensure(resolved, offline)?;
+            return build_user_defined(&dir, device);
+        }
+    }
+
+    let model = model_for(resolved)?;
+    if offline {
+        refuse_offline_builtin(resolved, &model)?;
+    }
     let mut opts = RerankInitOptions::new(model).with_show_download_progress(false);
     // Shared with the embedding models: see `devctx_core::dirs`.
     if let Some(cache) = devctx_core::dirs::model_cache_dir() {
@@ -200,7 +235,7 @@ fn build(key: &str, model_dir: Option<&Path>, device: Device) -> Result<(TextRer
     init_on(device, |eps| {
         // hf-hub's download has no read timeout: guard it (see `modelload`).
         let opts = opts.clone().with_execution_providers(eps);
-        devctx_core::modelload::guard_load(key, move || TextRerank::try_new(opts))
+        devctx_core::modelload::guard_load(resolved, move || TextRerank::try_new(opts))
             .map_err(RerankError::Backend)?
             .map_err(|e| RerankError::Backend(e.to_string()))
     })
@@ -231,7 +266,7 @@ impl Reranker for LocalReranker {
         }
         let docs: Vec<&str> = candidates.iter().map(String::as_str).collect();
         let mut results = self.model.run(|m| {
-            m.rerank(query, docs.clone(), false, Some(BATCH))
+            m.rerank(query, docs.clone(), false, Some(self.batch))
                 .map_err(|e| RerankError::Backend(e.to_string()))
         })?;
         results.sort_by(|a, b| {
@@ -260,12 +295,72 @@ impl Reranker for LocalReranker {
 
 fn model_for(key: &str) -> Result<RerankerModel> {
     Ok(match key {
-        "bge-base" | "" => RerankerModel::BGERerankerBase,
+        "bge-base" => RerankerModel::BGERerankerBase,
         "bge-v2-m3" => RerankerModel::BGERerankerV2M3,
         "jina-turbo" => RerankerModel::JINARerankerV1TurboEn,
         "jina-v2" => RerankerModel::JINARerankerV2BaseMultiligual,
         other => return Err(RerankError::UnknownModel(other.to_string())),
     })
+}
+
+/// HuggingFace repo and ONNX filename fastembed 4 downloads for each built-in.
+fn builtin_fastembed_files(model: &RerankerModel) -> (&'static str, &'static str) {
+    match model {
+        RerankerModel::BGERerankerBase => ("BAAI/bge-reranker-base", "onnx/model.onnx"),
+        RerankerModel::BGERerankerV2M3 => ("rozgo/bge-reranker-v2-m3", "model.onnx"),
+        RerankerModel::JINARerankerV1TurboEn => {
+            ("jinaai/jina-reranker-v1-turbo-en", "onnx/model.onnx")
+        }
+        RerankerModel::JINARerankerV2BaseMultiligual => (
+            "jinaai/jina-reranker-v2-base-multilingual",
+            "onnx/model.onnx",
+        ),
+    }
+}
+
+fn refuse_offline_builtin(key: &str, model: &RerankerModel) -> Result<()> {
+    let cache = devctx_core::dirs::model_cache_dir().ok_or_else(|| {
+        RerankError::MissingConfig(
+            "embeddings.offline is true, but no model cache directory could be resolved".into(),
+        )
+    })?;
+    let (repo, model_file) = builtin_fastembed_files(model);
+    let folder = format!("models--{}", repo.replace('/', "--"));
+    let repo_dir = cache.join(&folder);
+    let present = repo_dir.is_dir()
+        && cache_contains_file(&repo_dir, model_file)
+        && cache_contains_file(&repo_dir, "tokenizer.json");
+    if present {
+        return Ok(());
+    }
+    Err(RerankError::MissingConfig(format!(
+        "embeddings.offline is true and reranker `{key}` is not in the local cache ({}). \
+         Load it once with the network available, then retry. No download was attempted.",
+        cache.display()
+    )))
+}
+
+fn cache_contains_file(dir: &Path, relative: &str) -> bool {
+    fn walk(dir: &Path, name: &std::ffi::OsStr) -> bool {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            return false;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_dir() {
+                if walk(&path, name) {
+                    return true;
+                }
+            } else if path.file_name() == Some(name) {
+                return true;
+            }
+        }
+        false
+    }
+    let name = Path::new(relative)
+        .file_name()
+        .unwrap_or_else(|| std::ffi::OsStr::new(relative));
+    walk(dir, name)
 }
 
 #[cfg(test)]
@@ -274,11 +369,15 @@ mod tests {
 
     #[test]
     fn known_models_map() {
-        for k in ["bge-base", "bge-v2-m3", "jina-turbo", "jina-v2", ""] {
+        for k in ["bge-base", "bge-v2-m3", "jina-turbo", "jina-v2"] {
             assert!(model_for(k).is_ok(), "unmapped {k}");
         }
         assert!(matches!(
             model_for("nope"),
+            Err(RerankError::UnknownModel(_))
+        ));
+        assert!(matches!(
+            model_for("ms-marco"),
             Err(RerankError::UnknownModel(_))
         ));
     }
@@ -288,7 +387,7 @@ mod tests {
     #[test]
     #[ignore = "downloads a model from HuggingFace"]
     fn reranks_by_relevance() {
-        let r = LocalReranker::load("bge-base", None, Device::Cpu).unwrap();
+        let r = LocalReranker::load("bge-base", None, Device::Cpu, false, 16).unwrap();
         let cands: Vec<String> = vec![
             "the cat sat on the mat".into(),
             "how to connect to a postgres database".into(),
@@ -297,6 +396,21 @@ mod tests {
         let out = r.rerank("database connection", &cands, 3).unwrap();
         assert_eq!(out.len(), 3);
         // The database sentence (index 1) should rank first.
+        assert_eq!(out[0].index, 1);
+    }
+
+    /// Lightweight default: downloads MiniLM-L6 and checks ordering.
+    #[test]
+    #[ignore = "downloads a model from HuggingFace"]
+    fn ms_marco_reranks_by_relevance() {
+        let r = LocalReranker::load("ms-marco", None, Device::Cpu, false, 16).unwrap();
+        let cands: Vec<String> = vec![
+            "the cat sat on the mat".into(),
+            "how to connect to a postgres database".into(),
+            "a recipe for chocolate cake".into(),
+        ];
+        let out = r.rerank("database connection", &cands, 3).unwrap();
+        assert_eq!(out.len(), 3);
         assert_eq!(out[0].index, 1);
     }
 }

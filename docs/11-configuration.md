@@ -50,9 +50,11 @@ search:
 
 reranking:
   enabled: false               # opt-in; see docs/08 ADR-15 for the measurements
-  model: bge-base              # bge-base | bge-v2-m3 | jina-turbo | custom
+  model: ms-marco              # ms-marco | mmarco-ml | jina-tiny | bge-base | bge-v2-m3 | jina-turbo | custom
   model_dir: ''                # your own ONNX cross-encoder
-  pool: 100                    # candidates shown to the cross-encoder
+  pool: 40                     # candidates shown to the cross-encoder
+  timeout_ms: 30000            # keep retriever order if a pass exceeds this
+  batch_size: 16               # query-document pairs per forward pass
 
 summarization:
   provider: extractive         # extractive | openai | noop
@@ -132,7 +134,7 @@ defaults:                # what `projects add --init` writes into a new project
     model: minilm-l6
   reranking:
     enabled: false      # opt-in; see ADR-15 for the measurements
-    model: bge-base
+    model: ms-marco
 reindex:
   every_seconds: 0       # background sweep; 0 = off
 ```
@@ -161,6 +163,7 @@ registry's copy.
 | `DEVCTX_EMBED_DIMENSION` | Vector width for the `custom` provider, which has no registry entry. |
 | `DEVCTX_EMBED_MAX_CHARS` | Characters per text fed to the encoder. Default `4096`; `0` disables. Lower it (e.g. `2048`) on a tight machine — it attacks batch padding, which is where the memory spike comes from. |
 | `DEVCTX_EMBED_BATCH_SIZE` | Texts per encoder batch. Default `8` (was `32` before 0.8.5); batches run one after another, so peak memory scales with this. `0` or unparsable falls back to the default. |
+| `DEVCTX_RERANK_BATCH_SIZE` | Query–document pairs per reranker forward pass. Overrides `reranking.batch_size` (default `16`). |
 | `DEVCTX_DB_MEMORY_LIMIT` | DuckDB per-process memory budget, any DuckDB size literal. Default `2GB`. |
 | `DEVCTX_DB_THREADS` | DuckDB worker threads. Default `4`. |
 | `DEVCTX_NO_AUTO_COMPACT` | Never compact by itself after the `devctx index --full` that upgrades a 0.9 index; the compaction stays owed (`status` says so) until `devctx compact`. Without a terminal it never runs by itself anyway. |

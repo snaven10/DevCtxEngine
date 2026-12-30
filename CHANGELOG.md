@@ -6,6 +6,17 @@ is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 
 ## Unreleased
 
+### Practical CPU reranking
+
+- Lightweight reranker keys: `ms-marco` (default, English MiniLM-L6),
+  `mmarco-ml` (multilingual MiniLM), `jina-tiny`. The previous built-ins
+  (`bge-base`, `bge-v2-m3`, `jina-turbo`, `jina-v2`) remain selectable.
+- Default pool is 40, batch size 16, timeout 30 s. A timeout, a backend error,
+  or a load failure keeps retriever order. `embeddings.offline: true` blocks
+  reranker downloads.
+- Reranking stays **off** by default. On this repository `ms-marco` takes a
+  warm search from ~0.11 s to ~7.7 s p50; MRR 0.473 → 0.483, hit@3 0.56 → 0.48.
+
 - Exact substring and regex search (`devctx grep`, MCP tool `grep`, `POST /grep`)
   backed by a trigram index maintained with the incremental indexing pipeline,
   including async `index_repo` and auto-sync. Case, language and path filters;

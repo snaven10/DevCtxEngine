@@ -211,17 +211,18 @@ resultado.
 ## ADR-15: Reranking apagado por defecto
 
 **Decisión.** El cross-encoder está deshabilitado salvo que se configure
-encendido.
+encendido. La key por defecto es `ms-marco`, pool 40, timeout 30 s.
 
-**Por qué.** Medición, no principio. En este repositorio una búsqueda cuesta 30
-ms y 406 MB residentes; el cross-encoder más barato la lleva a 8.6 s y 2.4 GB, y
-`bge-reranker-base` a 30 s y 3.4 GB. Lo que eso compra es reordenar una lista
-que el recuperador ya tenía bien — y el único modelo medido contra todo el banco
-la empeoró, bajando una respuesta correcta del primer puesto al vigésimo
-primero.
+**Por qué.** Medición, no principio. En este repositorio, en diciembre 2026, una
+búsqueda tibia cuesta ~0.11 s sin reranking. `ms-marco` la lleva a ~7.7 s p50 y
+mueve el MRR de 0.473 a 0.483, el hit@1 de 0.36 a 0.40 y el hit@3 de 0.56 a
+0.48. `jina-tiny` y `mmarco-ml` pierden MRR. Los incluidos históricos siguen
+más lentos (`bge-base` ~37 s p50 sobre 40 candidatos largos). Unos segundos por
+un cambio de calidad mixto no es un default.
 
 **Costo.** El orden es el del recuperador. Todo lo que la etapa de recuperación
-encontró se devuelve igual.
+encontró se devuelve igual. Encender el reranking es un cambio de config; un
+timeout o un fallo de carga vuelve a ese mismo orden.
 
 ## ADR-16: Degradación elegante antes que falla dura
 

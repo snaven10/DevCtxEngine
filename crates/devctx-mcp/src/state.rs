@@ -352,14 +352,8 @@ impl AppState {
     pub fn build(cfg: ProjectConfig) -> anyhow::Result<Self> {
         let embed_settings = EmbedSettings::from_config(&cfg.embeddings);
         let rerank_enabled = cfg.reranking.enabled;
-        let rerank_settings = RerankSettings {
-            enabled: rerank_enabled,
-            pool: cfg.reranking.pool,
-            model: cfg.reranking.model.clone(),
-            model_dir: (!cfg.reranking.model_dir.is_empty())
-                .then(|| PathBuf::from(&cfg.reranking.model_dir)),
-            device: cfg.reranking.device.with_env_override(),
-        };
+        let offline = matches!(cfg.embeddings.offline, devctx_core::config::Offline::True);
+        let rerank_settings = RerankSettings::from_config(&cfg.reranking, offline);
         let root = if cfg.project.path.is_empty() {
             std::env::current_dir()?
         } else {
@@ -873,7 +867,13 @@ fn search_items_full(
     // and until this flag existed `--no-rerank` was silently ignored whenever a
     // command routed through the server, which is the normal case.
     let reranker = if rerank && state.rerank_enabled && mode != SearchMode::Keyword {
-        Some(state.reranker()?)
+        match state.reranker() {
+            Ok(r) => Some(r),
+            Err(e) => {
+                eprintln!("devctx: warning: reranker unavailable ({e}); keeping retriever order");
+                None
+            }
+        }
     } else {
         None
     };

@@ -29,6 +29,9 @@ fi
 # "label|model key|model_dir"   — an empty model_dir means a fastembed built-in.
 CANDIDATES=(
   "sin rerank|off|"
+  "ms-marco (MiniLM-L6, English, ~23 MB)|ms-marco|"
+  "jina-tiny (English, ~33 MB)|jina-tiny|"
+  "mmarco-ml (multilingual MiniLM, ~119 MB)|mmarco-ml|"
   "bge-base (built-in, 1.1 GB)|bge-base|"
   "bge-v2-m3 (built-in, multilingual)|bge-v2-m3|"
   "jina-turbo (built-in, English)|jina-turbo|"

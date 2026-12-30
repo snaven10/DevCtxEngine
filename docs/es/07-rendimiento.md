@@ -82,15 +82,36 @@ Así que el costo marginal de una segunda rama declarada ronda el 4–5% de un
 Medido en este repositorio (128 archivos, 2,333 fragmentos, modelo de 384
 dimensiones):
 
+Las cifras de agosto son la línea de base histórica (128 archivos). La
+remedición de diciembre 2026 es la vigente: 450 archivos, 8 916 fragmentos, CPU
+de 4 núcleos, pool 40, servidor tibio, 25 consultas de `scripts/bench-queries.txt`.
+
 | Configuración | Latencia | Memoria residente |
 |---|---|---|
-| Búsqueda vectorial, sin reranking | ~30 ms | ~406 MB |
-| Con el cross-encoder más barato | ~8.6 s | ~2.4 GB |
-| Con `bge-reranker-base` | ~30 s | ~3.4 GB |
+| Búsqueda vectorial, sin reranking (agosto) | ~30 ms | ~406 MB |
+| Con el cross-encoder más barato (agosto) | ~8.6 s | ~2.4 GB |
+| Con `bge-reranker-base` (agosto) | ~30 s | ~3.4 GB |
 
-El reranking está apagado por defecto por esta tabla, y porque el único modelo
-medido contra todo el banco empeoró los resultados — bajó una respuesta correcta
-del primer puesto al vigésimo primero. Ver
+| Configuración (2026-12-30) | p50 de búsqueda | MRR | hit@1 | hit@3 |
+|---|---|---|---|---|
+| Sin reranking | ~0.11 s | 0.473 | 0.36 | 0.56 |
+| `ms-marco` (~23 MB) | ~7.7 s | 0.483 | 0.40 | 0.48 |
+| `jina-tiny` (~33 MB) | ~6.3 s | 0.420 | 0.28 | 0.52 |
+| `mmarco-ml` (~119 MB) | ~15.6 s | 0.374 | 0.24 | 0.40 |
+
+Solo el cross-encoder, tibio, pool 40, candidatos rellenados a 1 800 caracteres
+(`cargo run --release -p devctx-rerank --example latency`):
+
+| Modelo | p50 | p95 | RSS pico |
+|---|---|---|---|
+| `ms-marco` | 6.7 s | 9.2 s | 1.6 GB |
+| `jina-tiny` | 6.0 s | 7.9 s | 2.1 GB |
+| `mmarco-ml` | 13.6 s | 18.2 s | 3.6 GB |
+| `bge-base` | 36.8 s | 38.8 s | 4.2 GB |
+
+El reranking sigue apagado por defecto: `ms-marco` ya es usable si el orden
+importa, y es la key recomendada, pero sigue costando segundos por búsqueda y
+no sube el hit@3. Ver
 [Decisiones de diseño ADR-15](08-decisiones-de-diseno.md).
 
 La búsqueda por palabra clave (BM25) y la híbrida no se midieron por separado.

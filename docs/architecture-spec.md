@@ -155,10 +155,10 @@ re-embedded, memories included.
   recorded as skipped (hash only) and are not searched.
 
 Reranking is optional and off by default. The candidate pool is
-`max(limit, reranker.pool, 20)` — `reranking.pool` defaults to 100, and 20 is
+`max(limit, reranker.pool, 20)` — `reranking.pool` defaults to 40, and 20 is
 the floor used when no reranker runs. The pool is both the ceiling on what
-reranking can fix and the entirety of its cost. Any reranker failure degrades to retriever
-order.
+reranking can fix and the entirety of its cost. Any reranker failure or timeout
+degrades to retriever order. The default key is `ms-marco`.
 
 ### Memory recall
 

@@ -191,9 +191,12 @@ pub fn ask(
         let m = prompt_ui::select(
             t.rerank_model_question(),
             &[
-                Choice::new("bge-base", "bge-base", "English"),
-                Choice::new("bge-v2-m3", "bge-v2-m3", "multilingual"),
-                Choice::new("jina-turbo", "jina-turbo", "fastest"),
+                Choice::new("ms-marco", "ms-marco", "English MiniLM, default"),
+                Choice::new("mmarco-ml", "mmarco-ml", "multilingual MiniLM"),
+                Choice::new("jina-tiny", "jina-tiny", "English, tiny"),
+                Choice::new("jina-turbo", "jina-turbo", "English, fast"),
+                Choice::new("bge-base", "bge-base", "larger, English/Chinese"),
+                Choice::new("bge-v2-m3", "bge-v2-m3", "largest, multilingual"),
             ],
             0,
         );
@@ -264,6 +267,8 @@ pub fn ask(
             model_dir: r.model_dir,
             pool: rerank_pool,
             device: r.device,
+            timeout_ms: r.timeout_ms,
+            batch_size: r.batch_size,
         }),
         summarization: Some(Summarization {
             provider: sum_provider,

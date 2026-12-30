@@ -423,31 +423,26 @@ impl Default for SearchCfg {
 pub struct Reranking {
     /// Whether to rerank search results with a cross-encoder.
     ///
-    /// Off by default, on measurement rather than principle. On this repository
-    /// a search costs 30 ms and 406 MB resident; the cheapest cross-encoder
-    /// takes it to 8.6 s and 2.4 GB, and `bge-reranker-base` to 30 s and
-    /// 3.4 GB. What that buys is reordering a list the retriever already had
-    /// right — and the one model measured across the whole bench made it worse,
-    /// demoting an answer from first place to twenty-first.
+    /// Off by default. Measured on this repository (2026-12-30, 4-core CPU,
+    /// pool 40): `ms-marco` takes a warm search from ~0.1 s to ~7.7 s p50 and
+    /// moves MRR only from 0.473 to 0.483, while hit@3 falls from 0.56 to 0.48.
+    /// The historical built-ins remain slower still. See ADR-15 and
+    /// `docs/07-performance.md`.
     ///
-    /// Turn it on when ordering matters more than latency and the machine has
-    /// the memory to spare. Everything the retrieval stage returns is available
-    /// either way.
+    /// Turn it on when ordering matters more than latency. Everything the
+    /// retrieval stage returns is available either way. A timeout or a load
+    /// failure falls back to retriever order rather than failing the search.
     #[serde(default = "default_rerank_enabled")]
     pub enabled: bool,
-    /// Reranker model key (`bge-base` default, `bge-v2-m3` multilingual,
-    /// `jina-turbo` fastest of the built-ins), or `custom` to load your own
-    /// from `model_dir`.
+    /// Reranker model key. Lightweight downloadable keys: `ms-marco` (English
+    /// MiniLM-L6, default), `mmarco-ml` (multilingual MiniLM), `jina-tiny`.
+    /// Built-ins kept as options: `jina-turbo`, `bge-base`, `bge-v2-m3`,
+    /// `jina-v2`. `custom` loads `model_dir`.
     #[serde(default = "default_reranker")]
     pub model: String,
     /// Directory holding a user-supplied cross-encoder: the ONNX file plus
-    /// `tokenizer.json`/`config.json`.
-    ///
-    /// The built-in choices are all large — `bge-reranker-base` is an
-    /// XLM-RoBERTa carrying a 250k-token vocabulary, over a gigabyte on disk —
-    /// because fastembed ships no lightweight cross-encoder. This is the way to
-    /// use one anyway: point it at, say, an ONNX export of
-    /// `ms-marco-MiniLM-L-12-v2`, which is an order of magnitude smaller.
+    /// `tokenizer.json`/`config.json`. Wins over `model` when set, including
+    /// for the lightweight keys, so a pinned local copy never hits the network.
     #[serde(default)]
     pub model_dir: String,
     /// How many candidates the cross-encoder is shown.
@@ -455,15 +450,28 @@ pub struct Reranking {
     /// This is the ceiling on everything reranking could ever fix: it can only
     /// reorder what it is handed, so an answer ranked below the pool is
     /// invisible to it however good the model is. It is also the whole cost —
-    /// the cross-encoder is the slowest stage by two orders of magnitude, and
-    /// this multiplies it. Deep pool with a small fast model, or shallow pool
-    /// with a large one; deep and large is unusably slow.
+    /// the cross-encoder is the slowest stage, and this multiplies it. Deep
+    /// pool with a small fast model, or shallow pool with a large one; deep
+    /// and large is unusably slow.
+    ///
+    /// Behaviour questions on this repository have landed at retriever ranks
+    /// 27–52, so the default sits at 40: deep enough to see those hits, small
+    /// enough that a MiniLM-class model stays interactive.
     #[serde(default = "default_rerank_pool")]
     pub pool: usize,
     /// Where the cross-encoder runs: `cpu` (default) or `cuda`. `DEVCTX_DEVICE`
     /// overrides it. `cuda` needs a binary built with `--features gpu`.
     #[serde(default)]
     pub device: Device,
+    /// Wall-clock budget for one rerank call, in milliseconds. `0` disables
+    /// the timeout. On expiry the search keeps retriever order.
+    #[serde(default = "default_rerank_timeout_ms")]
+    pub timeout_ms: u64,
+    /// Query–document pairs scored per forward pass. Smaller batches bound
+    /// peak memory (`batch × sequence length`); larger ones can be faster on
+    /// a small model. `DEVCTX_RERANK_BATCH_SIZE` overrides this.
+    #[serde(default = "default_rerank_batch_size")]
+    pub batch_size: usize,
 }
 
 impl Default for Reranking {
@@ -474,6 +482,23 @@ impl Default for Reranking {
             model_dir: String::new(),
             pool: default_rerank_pool(),
             device: Device::default(),
+            timeout_ms: default_rerank_timeout_ms(),
+            batch_size: default_rerank_batch_size(),
+        }
+    }
+}
+
+impl Reranking {
+    /// Batch size after the environment override.
+    pub fn effective_batch_size(&self) -> usize {
+        match std::env::var("DEVCTX_RERANK_BATCH_SIZE") {
+            Ok(v) => v
+                .trim()
+                .parse::<usize>()
+                .ok()
+                .filter(|n| *n > 0)
+                .unwrap_or(self.batch_size.max(1)),
+            Err(_) => self.batch_size.max(1),
         }
     }
 }
@@ -489,11 +514,19 @@ fn default_rerank_enabled() -> bool {
 
 /// Candidates shown to the cross-encoder by default.
 fn default_rerank_pool() -> usize {
-    100
+    40
 }
 
 fn default_reranker() -> String {
-    "bge-base".to_string()
+    "ms-marco".to_string()
+}
+
+fn default_rerank_timeout_ms() -> u64 {
+    30_000
+}
+
+fn default_rerank_batch_size() -> usize {
+    16
 }
 
 /// `summarization:` section.
@@ -902,6 +935,11 @@ mod tests {
         assert_eq!(cfg.embeddings.offline, Offline::Auto);
         assert_eq!(cfg.language, Language::En);
         assert!(cfg.indexing.exclude.is_empty());
+        assert!(!cfg.reranking.enabled);
+        assert_eq!(cfg.reranking.model, "ms-marco");
+        assert_eq!(cfg.reranking.pool, 40);
+        assert_eq!(cfg.reranking.timeout_ms, 30_000);
+        assert_eq!(cfg.reranking.batch_size, 16);
     }
 
     #[test]

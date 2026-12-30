@@ -196,16 +196,19 @@ time. The third means only that words matched. Collapsing them into one
 
 ## ADR-15: Reranking off by default
 
-**Decision.** The cross-encoder is disabled unless configured on.
+**Decision.** The cross-encoder is disabled unless configured on. The default
+key is `ms-marco`, pool 40, timeout 30 s.
 
-**Why.** Measurement, not principle. On this repository a search costs 30 ms and
-406 MB resident; the cheapest cross-encoder takes it to 8.6 s and 2.4 GB, and
-`bge-reranker-base` to 30 s and 3.4 GB. What that buys is reordering a list the
-retriever already had right — and the one model measured across the whole bench
-made it worse, demoting a correct answer from first to twenty-first.
+**Why.** Measurement, not principle. On this repository in December 2026 a warm
+search costs ~0.11 s without reranking. `ms-marco` takes that to ~7.7 s p50 and
+moves MRR from 0.473 to 0.483, hit@1 from 0.36 to 0.40, and hit@3 from 0.56 to
+0.48. `jina-tiny` and `mmarco-ml` lose MRR. The historical built-ins remain
+slower (`bge-base` ~37 s p50 on 40 long candidates). A few seconds for a mixed
+quality change is not a default.
 
 **Cost.** Ordering is retriever ordering. Everything the retrieval stage found
-is still returned.
+is still returned. Turning reranking on is a config edit; a timeout or a load
+failure falls back to that same retriever order.
 
 ## ADR-16: Graceful degradation over hard failure
 

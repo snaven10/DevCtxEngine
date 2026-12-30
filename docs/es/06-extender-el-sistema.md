@@ -174,10 +174,10 @@ reranker podría arreglar — reordena lo que le entregan y nada más — y todo
 costo, ya que multiplica la etapa más lenta del pipeline. El reranker no-op
 responde cero, que es la respuesta honesta para algo que no reordena nada.
 
-Antes de agregar uno, leé [ADR-15](08-decisiones-de-diseno.md): los
-cross-encoders medidos acá costaron dos órdenes de magnitud en latencia, y el
-único evaluado contra toda la suite empeoró los resultados. Un reranker nuevo
-debería venir con números.
+Antes de agregar uno, leé [ADR-15](08-decisiones-de-diseno.md): incluso el
+cross-encoder chico `ms-marco` cuesta segundos por búsqueda, y el cambio de
+calidad en este repositorio es mixto. Un reranker nuevo debería venir con
+números.
 
 ## 5. Una herramienta MCP nueva
 

@@ -51,9 +51,11 @@ search:
 
 reranking:
   enabled: false               # opt-in; ver docs/08 ADR-15 para las mediciones
-  model: bge-base              # bge-base | bge-v2-m3 | jina-turbo | custom
+  model: ms-marco              # ms-marco | mmarco-ml | jina-tiny | bge-base | bge-v2-m3 | jina-turbo | custom
   model_dir: ''                # tu propio cross-encoder ONNX
-  pool: 100                    # candidatos que ve el cross-encoder
+  pool: 40                     # candidatos que ve el cross-encoder
+  timeout_ms: 30000            # conserva el orden del recuperador si un pase supera esto
+  batch_size: 16               # pares consulta-documento por forward pass
 
 summarization:
   provider: extractive         # extractive | openai | noop
@@ -136,7 +138,7 @@ defaults:                # lo que `projects add --init` escribe en un proyecto n
     model: minilm-l6
   reranking:
     enabled: false      # opt-in; ver ADR-15 para las mediciones
-    model: bge-base
+    model: ms-marco
 reindex:
   every_seconds: 0       # barrido en segundo plano; 0 = apagado
 ```
@@ -165,6 +167,7 @@ la copia del registro.
 | `DEVCTX_EMBED_DIMENSION` | Ancho de vector para el provider `custom`, que no está en el registro. |
 | `DEVCTX_EMBED_MAX_CHARS` | Caracteres por texto que se le pasa al encoder. Default `4096`; `0` lo desactiva. Bajalo (ej. `2048`) en una máquina justa — ataca el relleno del lote, que es de donde viene el pico de memoria. |
 | `DEVCTX_EMBED_BATCH_SIZE` | Textos por lote del encoder. Default `8` (era `32` antes de 0.8.5); los lotes corren uno tras otro, así que el pico de memoria escala con este valor. `0` o un valor no numérico vuelve al default. |
+| `DEVCTX_RERANK_BATCH_SIZE` | Pares consulta-documento por forward pass del reranker. Pisa `reranking.batch_size` (default `16`). |
 | `DEVCTX_DB_MEMORY_LIMIT` | Presupuesto de memoria de DuckDB por proceso, cualquier literal de tamaño de DuckDB. Default `2GB`. |
 | `DEVCTX_DB_THREADS` | Hilos de trabajo de DuckDB. Default `4`. |
 | `DEVCTX_NO_AUTO_COMPACT` | Nunca compactar sola después del `devctx index --full` que actualiza un índice 0.9; la compactación queda debida (`status` lo dice) hasta `devctx compact`. Sin terminal nunca corre sola de todos modos. |

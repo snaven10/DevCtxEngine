@@ -156,8 +156,8 @@ defaults:                # inherited by `projects add --init`
     provider: local
     model: minilm-l6
   reranking:
-    enabled: true
-    model: bge-base
+    enabled: false
+    model: ms-marco
 reindex:
   every_seconds: 0       # 0 = off; see §7
 ```

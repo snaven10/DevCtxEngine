@@ -188,36 +188,40 @@ está encendida.
 
 Un cross-encoder puede reordenar el pool de candidatos antes de truncarlo a
 `--limit`. **Está apagado por defecto, y ese default lo puso la medición, no el
-gusto.** En este repositorio:
+gusto.** En este repositorio (2026-12-30, CPU de 4 núcleos, pool 40, servidor
+tibio):
 
-| Configuración | Latencia | Memoria residente |
-|---|---|---|
-| Sin reranking | 30 ms | 406 MB |
-| El cross-encoder más barato | 8.6 s | 2.4 GB |
-| `bge-reranker-base` | 30 s | 3.4 GB |
+| Configuración | p50 de búsqueda | MRR | hit@1 | hit@3 |
+|---|---|---|---|---|
+| Sin reranking | ~0.11 s | 0.473 | 0.36 | 0.56 |
+| `ms-marco` | ~7.7 s | 0.483 | 0.40 | 0.48 |
+| `jina-tiny` | ~6.3 s | 0.420 | 0.28 | 0.52 |
+| `mmarco-ml` | ~15.6 s | 0.374 | 0.24 | 0.40 |
 
-Y el único modelo medido contra todo el banco de pruebas empeoró los
-resultados — bajó una respuesta correcta del primer puesto al vigésimo primero.
+`ms-marco` sube un poco el MRR y el hit@1, a cambio de ~70× de latencia y una
+baja de hit@3. Por eso el default sigue apagado. Los incluidos viejos siguen
+disponibles y son más lentos: un pase tibio de `bge-base` sobre 40 candidatos
+de ~1 800 caracteres tardó ~37 s p50 en la misma máquina.
 
 Dos cosas que entender antes de encenderlo:
 
 - **El pool es el techo.** Un reranker reordena lo que le entregan y nada más.
   Una respuesta rankeada por debajo de `reranking.pool` le es invisible, por
   bueno que sea el modelo.
-- **El pool también es todo el costo.** El cross-encoder es la etapa más lenta
-  por dos órdenes de magnitud, y el tamaño del pool lo multiplica. Pool profundo
-  con modelo chico y rápido, o pool corto con modelo grande. Profundo *y* grande
-  es inusable.
+- **El pool también es todo el costo.** El cross-encoder es la etapa más lenta,
+  y el tamaño del pool lo multiplica. Pool profundo con modelo chico y rápido,
+  o pool corto con modelo grande. Profundo *y* grande es inusable.
 
-El `reranking.pool` por defecto es 100. Cuando no corre ningún reranker, el
+El `reranking.pool` por defecto es 40. Cuando no corre ningún reranker, el
 recuperador trae un pool corto de 20 en su lugar — una búsqueda más profunda se
 tiraría sin reordenamiento. `--no-rerank` desactiva el reranking para una
-búsqueda sin importar la configuración.
+búsqueda sin importar la configuración. Un timeout (`reranking.timeout_ms`,
+default 30 000) o un error del backend conserva el orden del recuperador.
 
-Rerankers incluidos: `bge-base` (default), `bge-v2-m3` (multilingüe),
-`jina-turbo` (el más rápido). Poné `reranking.model_dir` para cargar tu propio
-cross-encoder ONNX — vale la pena, porque fastembed no trae ninguno liviano y
-los incluidos pasan todos del gigabyte.
+Key por defecto: `ms-marco` (MiniLM-L6 en inglés, se descarga en el primer uso).
+Otras keys livianas: `mmarco-ml` (multilingüe), `jina-tiny`. Incluidos que se
+mantienen: `jina-turbo`, `bge-base`, `bge-v2-m3`, `jina-v2`. Poné
+`reranking.model_dir` para cargar tu propio cross-encoder ONNX.
 
 ## Modelos de embedding
 
