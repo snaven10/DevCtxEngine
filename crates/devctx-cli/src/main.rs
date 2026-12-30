@@ -101,6 +101,19 @@ enum Command {
         /// whatever is checked out. The branch must exist in git.
         #[arg(long)]
         branch: Option<String>,
+        /// SCIP index to import after the heuristic link pass (repeatable).
+        /// Without it, `index.scip` / `.devctx/*.scip` / `graph.scip.indexes`
+        /// are used when present.
+        #[arg(long = "scip", value_name = "PATH")]
+        scip: Vec<PathBuf>,
+        /// Do not import SCIP indexes this run, even if one is on disk.
+        #[arg(long = "no-scip")]
+        no_scip: bool,
+    },
+    /// Import a SCIP index and upgrade graph edges, without a full reindex.
+    Scip {
+        #[command(subcommand)]
+        action: ScipAction,
     },
     /// Repair an index left inconsistent by an unclean shutdown.
     Repair,
@@ -419,6 +432,37 @@ enum Command {
         /// The file: relative to the working directory (or absolute).
         file: String,
     },
+    /// Signatures-only view of the repository, a folder, a file or a glob:
+    /// bodies elided, ranked when the symbol graph is current.
+    Compress {
+        /// A file, directory, or glob (`src/**/*.rs`). Omit for the whole repository.
+        path: Option<String>,
+        /// Extra glob filter (`**/*.rs`).
+        #[arg(long)]
+        glob: Option<String>,
+        /// Tokens the skeleton may take (default 1024; at least 256 is used).
+        /// Alias of `--max-tokens`; `--max-tokens` wins when both are set.
+        #[arg(long)]
+        budget: Option<usize>,
+        /// Tokens the skeleton may take. Same meaning as `--budget`.
+        #[arg(long)]
+        max_tokens: Option<usize>,
+        /// Keep only files of this language (`rust`, `python`, `java`, …).
+        #[arg(long)]
+        language: Option<String>,
+        /// Files you have open (repeatable, or comma-separated): they rank first.
+        #[arg(long, value_delimiter = ',')]
+        focus: Vec<String>,
+        /// Symbols the task is about (repeatable, or comma-separated).
+        #[arg(long = "symbol", value_delimiter = ',')]
+        symbols: Vec<String>,
+        /// The task in words: its identifiers count as focus symbols.
+        #[arg(long)]
+        query: Option<String>,
+        /// `text` (default), `markdown`, or `json`.
+        #[arg(long)]
+        format: Option<String>,
+    },
     /// Progress on the plans under `plans/` (markdown, source of truth). No daemon, no store:
     /// reads markdown from disk. Fast enough for a shell-startup hook.
     PlanStatus {
@@ -520,6 +564,24 @@ enum Command {
     Projects {
         #[command(subcommand)]
         action: ProjectsAction,
+    },
+}
+
+/// Actions under `devctx scip`.
+#[derive(Debug, Subcommand)]
+enum ScipAction {
+    /// Upgrade the current branch's graph from SCIP index files.
+    ///
+    /// Without paths, the same discovery as `index` is used (`index.scip`,
+    /// `.devctx/*.scip`, `graph.scip.indexes`). Stop the project server first:
+    /// this command opens the database directly.
+    Import {
+        /// SCIP index files. Empty: discover as `index` does.
+        paths: Vec<PathBuf>,
+        /// Branch whose graph to upgrade (default: the project's default, then
+        /// the checked-out branch).
+        #[arg(long)]
+        branch: Option<String>,
     },
 }
 
@@ -697,7 +759,13 @@ fn main() -> Result<()> {
         Command::Models { download } => cmd_models(download),
         Command::Update => models::self_update("snaven10/DevCtxEngine", env!("CARGO_PKG_VERSION")),
         Command::Status => cmd_status(),
-        Command::Index { full, branch } => cmd_index(full, branch),
+        Command::Index {
+            full,
+            branch,
+            scip,
+            no_scip,
+        } => cmd_index(full, branch, scip, no_scip),
+        Command::Scip { action } => cmd_scip(action),
         Command::Repair => cmd_repair(),
         Command::Compact {
             dry_run,
@@ -908,6 +976,28 @@ fn main() -> Result<()> {
             label: None,
         }),
         Command::Skeleton { file } => cmd_skeleton(file),
+        Command::Compress {
+            path,
+            glob,
+            budget,
+            max_tokens,
+            language,
+            focus,
+            symbols,
+            query,
+            format,
+        } => cmd_compress(devctx_mcp::compress::CompressQuery {
+            budget,
+            max_tokens,
+            path,
+            glob,
+            language,
+            focus_files: focus,
+            focus_symbols: symbols,
+            query,
+            format,
+            label: None,
+        }),
         Command::PlanStatus { plan, format } => cmd_plan_status(plan, format),
         Command::Routes { method, path } => cmd_routes(method, path),
         Command::Summarize {
@@ -2703,6 +2793,35 @@ fn cmd_skeleton(file: String) -> Result<()> {
     Ok(())
 }
 
+/// `devctx compress [path]` — signatures-only view of the work tree.
+fn cmd_compress(mut q: devctx_mcp::compress::CompressQuery) -> Result<()> {
+    q.validate().map_err(|e| anyhow!(e))?;
+    let cfg = load_project()?;
+    let cwd = std::env::current_dir()?;
+    let root = project_root(&cfg)?;
+    if let Some(p) = q.path.clone() {
+        if !devctx_mcp::compress::is_glob(&p) {
+            q.path = Some(skeleton_file_arg(&cwd, &root, &p));
+        }
+    }
+    let text = match remote::ensure_cli(&cfg)? {
+        Some(r) => r.compress(&q)?,
+        None => {
+            let store = open_store(&cfg, configured_dimension(&cfg)).ok();
+            devctx_mcp::state::compress_at(
+                store.as_ref(),
+                &root,
+                cfg.indexing.default_branch(),
+                &cfg.indexing.effective_excludes(),
+                &q,
+            )
+            .map_err(|e| anyhow!(e))?
+        }
+    };
+    print!("{text}");
+    Ok(())
+}
+
 /// `file` as `devctx skeleton` sends it: a relative path is the shell's,
 /// relative to `cwd`; when that lands inside `root` (lexically, `..`
 /// resolved against `cwd`), it is sent relative to the root. Anything else
@@ -4089,6 +4208,7 @@ fn cmd_init(
         reranking: defaults.reranking,
         summarization: answers.summarization.clone().unwrap_or(base.summarization),
         mcp: base.mcp,
+        graph: base.graph,
     };
 
     devctx_central::write_project_config(&cfg_path, &cfg)
@@ -4335,14 +4455,94 @@ fn still_running_or(r: &remote::Remote, e: anyhow::Error) -> anyhow::Error {
     )
 }
 
+/// `devctx scip import` — upgrade graph edges from SCIP indexes.
+fn cmd_scip(action: ScipAction) -> Result<()> {
+    match action {
+        ScipAction::Import { paths, branch } => cmd_scip_import(paths, branch),
+    }
+}
+
+fn cmd_scip_import(paths: Vec<PathBuf>, branch: Option<String>) -> Result<()> {
+    let cfg = load_project()?;
+    if remote::ensure_cli(&cfg)?.is_some() {
+        bail!(
+            "the project server holds the database; run `devctx serve --stop` \
+             before `devctx scip import`"
+        );
+    }
+    let root = project_root(&cfg)?;
+    if !paths.is_empty() {
+        let joined = paths
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect::<Vec<_>>()
+            .join(":");
+        std::env::set_var("DEVCTX_SCIP_INDEX", joined);
+        std::env::set_var("DEVCTX_SCIP", "on");
+    }
+    let found = if paths.is_empty() {
+        devctx_index::discover_scip(&root)
+    } else {
+        paths
+            .iter()
+            .map(|p| {
+                if p.is_absolute() {
+                    p.clone()
+                } else {
+                    root.join(p)
+                }
+            })
+            .collect()
+    };
+    if found.is_empty() {
+        bail!(
+            "no SCIP index found (pass a path, or place index.scip / .devctx/index.scip, \
+             or set graph.scip.indexes)"
+        );
+    }
+    let git = devctx_index::GitRepo::open(&root)?;
+    let repo = git.short_name();
+    let repo_path = git.root().to_string_lossy().to_string();
+    let branch = branch
+        .or_else(|| cfg.indexing.default_branch().map(str::to_string))
+        .unwrap_or_else(|| git.state().branch.clone());
+    let store = open_store(&cfg, configured_dimension(&cfg))?;
+    let stats = devctx_index::scip::apply_and_rank(&store, &repo, &branch, git.root(), &found)
+        .map_err(|e| anyhow!("{e}"))?;
+    devctx_index::scip::store_fingerprint(&store, &repo_path, &branch, &found)
+        .map_err(|e| anyhow!("{e}"))?;
+    println!(
+        "scip: {} index(es), {} edges upgraded, {} added, {} external, {} skipped, {} files rewritten",
+        stats.indexes, stats.upgraded, stats.added, stats.external, stats.skipped, stats.files_written
+    );
+    Ok(())
+}
+
 /// `devctx index` — run the indexing pipeline.
-fn cmd_index(full: bool, branch: Option<String>) -> Result<()> {
+fn cmd_index(full: bool, branch: Option<String>, scip: Vec<PathBuf>, no_scip: bool) -> Result<()> {
+    if no_scip {
+        std::env::set_var("DEVCTX_SCIP", "off");
+    } else if !scip.is_empty() {
+        let joined = scip
+            .iter()
+            .map(|p| p.to_string_lossy().into_owned())
+            .collect::<Vec<_>>()
+            .join(":");
+        std::env::set_var("DEVCTX_SCIP_INDEX", joined);
+        std::env::set_var("DEVCTX_SCIP", "on");
+    }
     let cfg = load_project()?;
     // An explicit `--branch` wins; otherwise the project's declared default;
     // otherwise whatever is checked out, which is what the pipeline does with
     // `None`.
     let branch = branch.or_else(|| cfg.indexing.default_branch().map(str::to_string));
     if let Some(r) = remote::ensure_cli(&cfg)? {
+        if no_scip || !scip.is_empty() {
+            bail!(
+                "`--scip` / `--no-scip` apply to a local index; run `devctx serve --stop` \
+                 and retry, or set `graph.scip` in `.devctx/config.yaml` so the server sees it"
+            );
+        }
         // The server does the work, so nothing local can drive the bar. Poll it
         // instead: elapsed seconds alone cannot tell a run that is nearly done
         // from one that has barely started, and on a large repository both look
@@ -4444,6 +4644,12 @@ fn cmd_index(full: bool, branch: Option<String>) -> Result<()> {
              repository), \
              {} calls undecided",
             res.edges_discarded, res.edges_unresolved
+        );
+    }
+    if res.scip_upgraded > 0 || res.scip_added > 0 {
+        println!(
+            "  scip: {} edges upgraded, {} added",
+            res.scip_upgraded, res.scip_added
         );
     }
     if res.extractor_stale {

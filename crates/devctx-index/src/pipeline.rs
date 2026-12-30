@@ -236,8 +236,14 @@ pub struct IndexResult {
     /// Edges the link pass re-resolved this run (0: it did not run).
     pub edges_linked: usize,
     /// `calls` of the branch the link pass left with neither a destination
-    /// nor the `external` mark (undecided, `low`).
+    /// nor the `external` mark (undecided, `low`). After a SCIP apply this
+    /// is recounted: a precise upgrade can decide a call the heuristics left
+    /// open.
     pub edges_unresolved: usize,
+    /// Heuristic edges a SCIP index confirmed or corrected this run.
+    pub scip_upgraded: usize,
+    /// Edges a SCIP index added (occurrences the heuristics never wrote).
+    pub scip_added: usize,
     /// The run stopped early because [`ProgressSink::cancelled`] said so (the
     /// server is shutting down). What it wrote is committed and checkpointed;
     /// the index record was **not** advanced, so the next incremental run
@@ -671,10 +677,21 @@ pub fn run(req: IndexRequest) -> Result<IndexResult> {
         ctx.backfill_trigrams(req.progress)?;
     }
 
+    // SCIP indexes (optional): a changed or removed index restores the
+    // heuristic graph (full link) before the precise pass runs again.
+    let scip_root = git.root();
+    let scip_paths = crate::scip::discover(scip_root);
+    crate::scip::warn_if_required_missing(scip_root, &scip_paths);
+    let scip_changed =
+        crate::scip::fingerprint_changed(req.store, &repo_path, &branch, &scip_paths)?;
+    if !result.cancelled && scip_changed {
+        crate::scip::reset_precise_edges(req.store, &repo_short, &branch)?;
+    }
+
     // The link pass (PLAN-009 DD-6): after every file and the prune, before
     // the record and the extractor stamp. Skipped when the run wrote no graph
     // rows and owes no pass: nothing it could re-resolve has changed.
-    let link_full = full_reindex || link_owed || link_stale;
+    let link_full = full_reindex || link_owed || link_stale || scip_changed;
     let link_needed = link_full || !ctx.graph_written.is_empty();
     if !result.cancelled && !link_needed {
         req.store
@@ -744,6 +761,48 @@ pub fn run(req: IndexRequest) -> Result<IndexResult> {
                     ", not converged"
                 }
             );
+        }
+    }
+
+    // Precise SCIP pass: after the heuristic link, before the index record.
+    // Graph tools read `live_edges`, so an upgraded destination is what
+    // callers, impact and detect_changes walk. PageRank is recomputed when
+    // SCIP rewrote any edge, so centrality follows the precise graph.
+    if !result.cancelled {
+        let apply = !scip_paths.is_empty() && (scip_changed || link_needed);
+        if apply {
+            if let Some(p) = req.progress {
+                p.phase("scip");
+            }
+            match crate::scip::apply_and_rank(
+                req.store,
+                &repo_short,
+                &branch,
+                scip_root,
+                &scip_paths,
+            ) {
+                Ok(stats) => {
+                    result.scip_upgraded = stats.upgraded;
+                    result.scip_added = stats.added;
+                    result.edges_unresolved =
+                        req.store.branch_undecided_calls(&repo_short, &branch)? as usize;
+                    crate::scip::store_fingerprint(req.store, &repo_path, &branch, &scip_paths)?;
+                    eprintln!(
+                        "· scip: {} index(es), {} edges upgraded, {} added, {} external, {} skipped, {} files rewritten",
+                        stats.indexes,
+                        stats.upgraded,
+                        stats.added,
+                        stats.external,
+                        stats.skipped,
+                        stats.files_written
+                    );
+                }
+                Err(e) => {
+                    eprintln!("· scip: {e}; the graph stays heuristic");
+                }
+            }
+        } else if scip_changed {
+            crate::scip::store_fingerprint(req.store, &repo_path, &branch, &scip_paths)?;
         }
     }
 

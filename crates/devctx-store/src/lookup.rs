@@ -67,6 +67,9 @@ pub struct SymbolReference {
     pub external: bool,
     /// The occurrence is in a test file.
     pub from_test: bool,
+    /// `treesitter` (heuristic link pass), `scip` (upgraded from a SCIP
+    /// index) or `scip-added` (SCIP found an occurrence the heuristics missed).
+    pub edge_source: String,
 }
 
 impl SymbolReference {
@@ -574,7 +577,7 @@ impl Store {
         let sql = format!(
             "SELECT e.file, e.line, coalesce(s.qualified, e.file) AS source, e.kind,
                     e.dst_id, e.dst_name, e.confidence, coalesce(e.external, false),
-                    coalesce(e.from_test, false)
+                    coalesce(e.from_test, false), coalesce(e.edge_source, '')
                FROM live_edges e
                LEFT JOIN symbols s ON s.repo = e.repo AND s.branch = e.branch AND s.id = e.src_id
               WHERE e.repo = ? AND e.branch = ? AND {kind_clause} AND ({})
@@ -593,6 +596,7 @@ impl Store {
                 confidence: r.get(6)?,
                 external: r.get(7)?,
                 from_test: r.get(8)?,
+                edge_source: r.get::<_, Option<String>>(9)?.unwrap_or_default(),
             })
         })?;
         rows.collect::<std::result::Result<Vec<_>, _>>()

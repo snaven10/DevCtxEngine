@@ -324,6 +324,9 @@ pub(super) fn references(
             if r.undecided() {
                 v["undecided"] = json!(true);
             }
+            if r.edge_source.starts_with("scip") {
+                v["edge_source"] = json!(r.edge_source);
+            }
             v
         })
         .collect();

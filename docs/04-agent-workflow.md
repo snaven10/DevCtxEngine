@@ -34,6 +34,7 @@ weird branch exists because of a production incident.
 | What breaks if I change it? | `impact_analysis` |
 | What does this class contain, what implements this, who uses this type? | `traverse` |
 | Where do I start in this repository? | `repo_map` (with a focus; `max_tokens` caps the map) |
+| What are the signatures of this folder or glob? | `compress` |
 | Where in this file is the thing I want? | `skeleton` |
 | Why is it written this way? | `memories_by_symbol` / `memories_by_file` |
 | What do we know about X? | `recall` |
@@ -78,7 +79,8 @@ impact_analysis("verify_token")  → the blast radius, transitively
 ```
 
 To find your way before that: `repo_map(query: "verify_token")` lists the
-signatures around it, ranked; `skeleton("src/auth/token.rs")` shows where things
+signatures around it, ranked; `compress(path: "src/auth")` lists the signatures
+of that folder with bodies elided; `skeleton("src/auth/token.rs")` shows where things
 are in one file; `traverse` walks the relations `impact_analysis` does not
 (what a type contains, what implements it, who imports it).
 

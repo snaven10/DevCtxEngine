@@ -509,6 +509,17 @@ impl Store {
             .map_err(Into::into)
     }
 
+    /// Drop the edges SCIP import added (no tree-sitter occurrence of their
+    /// own). Called before a full re-link when the SCIP indexes change or
+    /// disappear, so a stale precise edge cannot outlive its index.
+    pub fn delete_scip_added_edges(&self, repo: &str, branch: &str) -> Result<usize> {
+        let n = self.w()?.execute(
+            "DELETE FROM edges WHERE repo = ? AND branch = ? AND edge_source = 'scip-added'",
+            params![repo, branch],
+        )?;
+        Ok(n)
+    }
+
     /// Every edge of a branch but `contains`, by file and line (what the
     /// link pass resolves).
     pub fn branch_linkable_edges(&self, repo: &str, branch: &str) -> Result<Vec<StoredSymbolEdge>> {

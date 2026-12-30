@@ -1,13 +1,14 @@
 //! `devctx-mcp` — Model Context Protocol server (stdio) exposing DevCtxEngine to agents.
 //!
-//! 29 tools over the indexing pipeline: code (`search`, `grep`, `read_file`,
+//! 30 tools over the indexing pipeline: code (`search`, `grep`, `read_file`,
 //! `read_symbol`, `get_references`, `impact_analysis`, `detect_changes`, `traverse`, `repo_map`, `skeleton`,
-//! `summarize`), routes,
+//! `compress`, `summarize`), routes,
 //! memory, and project/index management. Built on the official `rmcp` SDK.
 //! See `docs/architecture-spec.md` §8 for the process model.
 
 pub mod autosync;
 pub mod backend;
+pub mod compress;
 pub mod format;
 pub mod jobs;
 pub mod lifecycle;
@@ -511,6 +512,44 @@ struct SkeletonReq {
     /// as read_file takes it.
     file: String,
     /// Output format: `"json"` or `"compact"` (native text is already compact).
+    #[serde(default)]
+    format: Option<String>,
+}
+
+/// Parameters for the `compress` tool: a signatures-only view of a repo,
+/// path or glob, parsed from the work tree.
+#[derive(serde::Deserialize, rmcp::schemars::JsonSchema)]
+#[schemars(crate = "rmcp::schemars")]
+struct CompressReq {
+    /// Answer this call from a different project than the one bound (this call only).
+    #[serde(default)]
+    project: Option<String>,
+    /// A file, directory, or glob (`src/**/*.rs`). Omit for the whole repository.
+    #[serde(default)]
+    path: Option<String>,
+    /// Extra glob filter (`**/*.rs`), applied after `path`.
+    #[serde(default)]
+    glob: Option<String>,
+    /// Tokens the skeleton may take (default 1024; at least 256 is used).
+    /// Alias of `max_tokens`; `max_tokens` wins when both are set.
+    #[serde(default)]
+    budget: Option<usize>,
+    /// Tokens the skeleton may take. Same meaning as `budget`.
+    #[serde(default)]
+    max_tokens: Option<usize>,
+    /// Keep only files of this language (`rust`, `python`, `java`, …).
+    #[serde(default)]
+    language: Option<String>,
+    /// Files you have open: they rank first when the symbol graph is current.
+    #[serde(default)]
+    focus_files: Option<Vec<String>>,
+    /// Symbols the task is about.
+    #[serde(default)]
+    focus_symbols: Option<Vec<String>>,
+    /// The task in words; its identifiers count as focus symbols.
+    #[serde(default)]
+    query: Option<String>,
+    /// `"text"` / `"compact"` (default), `"markdown"`, or `"json"`.
     #[serde(default)]
     format: Option<String>,
 }
@@ -1821,6 +1860,49 @@ impl DevctxServer {
         };
         let out = run_blocking(move || backend.skeleton(&q)).await?;
         Self::emit("skeleton", format.as_deref(), out)
+    }
+
+    /// Signatures-only view of a repository, folder, file or glob.
+    #[tool(
+        description = "Compressed skeleton of a repository, folder, file or glob: signatures \
+        only (types, functions, methods, exported items, first line of each docstring), bodies \
+        replaced by `…`. Parsed from the work tree with tree-sitter for every supported \
+        language. Honours ignore rules and the read_file sandbox. Complements repo_map: \
+        repo_map ranks a short map of the graph; compress shows the signatures of the files \
+        you name. `path` is a file, directory or glob; `glob` is an extra filter. \
+        `max_tokens` / `budget` (default 1024) caps the answer; when the symbol graph is \
+        current, files are ranked by the same PageRank as repo_map so the most central come \
+        first. Optional `language`, `focus_files`, `focus_symbols`, `query`. Returns text \
+        (markdown with `format: \"markdown\"`); `format: \"json\"` returns structured files \
+        and budget metadata. Does not need `devctx index --full`."
+    )]
+    async fn compress(
+        &self,
+        Parameters(req): Parameters<CompressReq>,
+    ) -> Result<String, ErrorData> {
+        let q = compress::CompressQuery {
+            budget: req.budget,
+            max_tokens: req.max_tokens,
+            path: req.path.clone(),
+            glob: req.glob,
+            language: req.language,
+            focus_files: req.focus_files.unwrap_or_default(),
+            focus_symbols: req.focus_symbols.unwrap_or_default(),
+            query: req.query,
+            format: req.format.clone(),
+            label: None,
+        };
+        q.validate()
+            .map_err(|e| ErrorData::invalid_params(e, None))?;
+        let hint = req.project.clone().or_else(|| req.path.clone());
+        let (backend, resolved) = self.backend_for(hint.as_deref())?;
+        let format = req.format.clone();
+        let q = compress::CompressQuery {
+            label: resolved.map(|p| format!("[devctx] compress of {p}")),
+            ..q
+        };
+        let out = run_blocking(move || backend.compress(&q)).await?;
+        Self::emit("compress", format.as_deref(), out)
     }
 
     /// Progress on the plans under `plans/` (markdown, source of truth).

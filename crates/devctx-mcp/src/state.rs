@@ -28,6 +28,7 @@ use devctx_store::Store;
 use devctx_summarize::{create_summarizer, SummarizeSettings};
 use serde_json::{json, Value};
 
+mod compress;
 mod detect;
 mod impact;
 mod lookup;
@@ -1398,12 +1399,8 @@ pub fn do_read_file(
 ) -> Result<String, String> {
     let full = resolve_repo_file(&state.root, path)?;
     let bytes = std::fs::read(&full).map_err(|e| format!("reading {}: {e}", full.display()))?;
-    let content = String::from_utf8(bytes).map_err(|_| {
-        format!(
-            "{} is not valid UTF-8 text (binary or another encoding)",
-            path
-        )
-    })?;
+    let content = String::from_utf8(bytes)
+        .map_err(|_| format!("{path} is not valid UTF-8 text (binary or another encoding)"))?;
     // A caller that named a range has already decided how much it wants; capping
     // that would silently deliver less than was asked for. The budget exists for
     // the blind case — "read this file" against something that turns out to be
@@ -1645,6 +1642,8 @@ fn do_index_inner(
         "chunks_reused": res.chunks_reused,
         "edges_discarded": res.edges_discarded,
         "edges_unresolved": res.edges_unresolved,
+        "scip_upgraded": res.scip_upgraded,
+        "scip_added": res.scip_added,
         "symbols": res.symbols,
         "chunks": res.chunks,
     });
@@ -5130,6 +5129,24 @@ pub fn do_repo_map(state: &AppState, q: &crate::repo_map::RepoMapQuery) -> Resul
     repo_map::check(&chosen, &store)?;
     let graph = state.repo_map_graph(&store, &chosen)?;
     Ok(repo_map::map_on(&graph, &chosen, q))
+}
+
+/// `compress` tool: signatures-only view of a repo, path or glob, parsed
+/// from the work tree with tree-sitter. Ranking reuses the repo-map graph
+/// when it is current; otherwise files are listed by path.
+pub fn do_compress(state: &AppState, q: &crate::compress::CompressQuery) -> Result<String, String> {
+    compress::compress_on_state(state, q)
+}
+
+/// [`do_compress`] for a caller that holds a store but no [`AppState`].
+pub fn compress_at(
+    store: Option<&devctx_store::Store>,
+    root: &std::path::Path,
+    default_branch: Option<&str>,
+    exclude: &[String],
+    q: &crate::compress::CompressQuery,
+) -> Result<String, String> {
+    compress::compress_at(store, root, default_branch, exclude, q)
 }
 
 /// [`do_repo_map`] for a caller that holds a store but no [`AppState`] (the

@@ -1952,7 +1952,9 @@ mod sys {
             return None;
         }
         // `f_bavail`: what an unprivileged user may use, not the free total.
-        Some((s.f_bavail as u64).saturating_mul(s.f_frsize as u64))
+        // Field widths differ by Unix; widen through a generic so Linux
+        // (`u64`) and narrower platforms both compile under `-D warnings`.
+        Some(disk_units(s.f_bavail)?.saturating_mul(disk_units(s.f_frsize)?))
     }
 
     #[cfg(not(unix))]
@@ -2019,5 +2021,10 @@ mod sys {
     #[cfg(not(unix))]
     pub fn dir_writable(dir: &Path) -> bool {
         std::fs::metadata(dir).is_ok_and(|m| !m.permissions().readonly())
+    }
+
+    #[cfg(unix)]
+    fn disk_units<T: TryInto<u64>>(v: T) -> Option<u64> {
+        v.try_into().ok()
     }
 }

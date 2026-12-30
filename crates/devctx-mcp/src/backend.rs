@@ -7,17 +7,18 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
+use crate::compress::CompressQuery;
 use crate::repo_map::RepoMapQuery;
 use crate::skeleton::SkeletonQuery;
 use crate::state::{
-    do_backfill_links, do_build_context_with, do_detect_changes, do_grep, do_impact_with, do_index,
-    do_index_job, do_index_progress, do_index_status, do_list_projects, do_memories_by_file,
-    do_memories_by_symbol, do_memory_context, do_memory_forget, do_memory_move, do_memory_refs,
-    do_memory_stats, do_plan_status, do_read_file, do_read_symbol, do_recall_scoped,
-    do_references_with, do_remember, do_remember_shared, do_repo_map, do_routes_for_handler,
-    do_search, do_search_project, do_search_routes, do_skeleton, do_summarize, do_traverse,
-    parse_mode, AppState, ContextOpts, DetectQuery, GrepOpts, MemoriesOpts, Page, PlanListOpts,
-    TraverseQuery,
+    do_backfill_links, do_build_context_with, do_compress, do_detect_changes, do_grep,
+    do_impact_with, do_index, do_index_job, do_index_progress, do_index_status, do_list_projects,
+    do_memories_by_file, do_memories_by_symbol, do_memory_context, do_memory_forget,
+    do_memory_move, do_memory_refs, do_memory_stats, do_plan_status, do_read_file, do_read_symbol,
+    do_recall_scoped, do_references_with, do_remember, do_remember_shared, do_repo_map,
+    do_routes_for_handler, do_search, do_search_project, do_search_routes, do_skeleton,
+    do_summarize, do_traverse, parse_mode, AppState, ContextOpts, DetectQuery, GrepOpts,
+    MemoriesOpts, Page, PlanListOpts, TraverseQuery,
 };
 
 /// Connection to a shared server the MCP routes through.
@@ -754,6 +755,23 @@ impl Backend {
             Backend::Remote(r, _) => r
                 .get_route(&repo_map_path(q))?
                 .ok_or_else(|| REPO_MAP_OLD_SERVER.to_string()),
+        }
+    }
+
+    /// Signatures-only view of a repo, path or glob (`compress`). A server
+    /// older than the tool has no `GET /compress`: its 404 is told as such.
+    pub fn compress(&self, q: &CompressQuery) -> Result<String, String> {
+        match self {
+            Backend::Local(s) => do_compress(s, q),
+            Backend::Remote(r, _) => {
+                let text = r
+                    .get_route(&compress_path(q))?
+                    .ok_or_else(|| COMPRESS_OLD_SERVER.to_string())?;
+                Ok(match q.label.as_deref().filter(|l| !l.trim().is_empty()) {
+                    Some(l) => format!("{l}\n{text}"),
+                    None => text,
+                })
+            }
         }
     }
 
@@ -1507,6 +1525,26 @@ pub const TRAVERSE_OLD_SERVER: &str =
 pub const REPO_MAP_OLD_SERVER: &str =
     "the running devctx serve predates repo_map (it has no GET /repo-map): restart it with \
      devctx serve --stop, and the next call starts the installed binary";
+
+/// What a routed `compress` says when the server answered 404: it predates
+/// the tool.
+pub const COMPRESS_OLD_SERVER: &str =
+    "the running devctx serve predates compress (it has no GET /compress): restart it with \
+     devctx serve --stop, and the next call starts the installed binary";
+
+/// The path and query string of `GET /compress` for `q`.
+pub fn compress_path(q: &CompressQuery) -> String {
+    let pairs: Vec<String> = q
+        .query_pairs()
+        .into_iter()
+        .map(|(k, v)| format!("{k}={}", urlencode(&v)))
+        .collect();
+    if pairs.is_empty() {
+        "/compress".to_string()
+    } else {
+        format!("/compress?{}", pairs.join("&"))
+    }
+}
 
 /// What a routed `skeleton` says when the server answered 404: it predates
 /// the tool.

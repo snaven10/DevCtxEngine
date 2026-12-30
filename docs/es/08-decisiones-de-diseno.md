@@ -316,7 +316,8 @@ Las alternativas, y por qué no ahora:
 |---|---|
 | stack-graphs | Archivado upstream, con un aviso abierto (RUSTSEC-2026-0303); su lenguaje de reglas igual habría que escribirlo por lenguaje |
 | Un servidor LSP a demanda | Un servidor y una toolchain por lenguaje, un proyecto que compile, segundos de arranque en frío, un segundo ciclo de vida de proceso (otra vez el costo de ADR-01) y latencia por consulta |
-| SCIP | Precisión de compilador, pero es un índice que produce el indexador de cada lenguaje dentro de un build (`scip-java` compila el proyecto). Queda como vía de importación futura: la columna `edges.edge_source` está reservada para eso |
+| SCIP | Precisión de compilador, pero es un índice que produce el indexador de cada lenguaje dentro de un build (`scip-java` compila el proyecto). Importación opcional: si hay un `index.scip`, las aristas se actualizan (`edge_source = scip`); sin él el grafo heurístico no cambia. Ver [Grafo de símbolos](../03-conceptos-fundamentales/grafo-de-simbolos.md) |
+| LSP | Sigue sin consultarse: un servidor por lenguaje, un proyecto que compile, arranque en frío y un segundo ciclo de vida. SCIP da la misma precisión en un archivo |
 | Kythe, universal-ctags | Kythe necesita una integración de build por lenguaje; ctags da definiciones, no referencias resueltas |
 
 **Costo.** No es un compilador. No hay inferencia de tipos más allá de

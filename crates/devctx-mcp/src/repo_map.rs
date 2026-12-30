@@ -683,6 +683,22 @@ impl Plan<'_> {
     }
 }
 
+/// Per-file scores (sum of symbol scores) using the same PageRank as a map.
+/// Test symbols and file symbols contribute nothing. Used by `compress` so
+/// the most central files come first when a budget cuts the skeleton.
+pub fn file_scores(g: &MapGraph, q: &RepoMapQuery) -> HashMap<String, f64> {
+    let plan = plan(g, q, usize::MAX / 4, &[]);
+    let mut out: HashMap<String, f64> = HashMap::new();
+    for (i, node) in g.nodes.iter().enumerate() {
+        if g.is_file(i) || node.test {
+            continue;
+        }
+        *out.entry(g.files[node.file as usize].to_string())
+            .or_insert(0.0) += plan.score[i];
+    }
+    out
+}
+
 /// The map `q` asks for over `g`, within its budget — clamped to
 /// [`MIN_REPO_MAP_BUDGET`]..=`max_budget` — closed by `[devctx]` lines (what
 /// the focus matched, how many symbols did not fit) and then `tail` (the

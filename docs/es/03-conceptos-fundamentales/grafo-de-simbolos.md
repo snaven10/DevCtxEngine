@@ -22,10 +22,11 @@ devctx impact authenticate                 # llamadores y llamados transitivos
 devctx traverse OrderDto --kinds references --dir in   # quién usa un tipo
 devctx map --query search_ranked           # un mapa rankeado del repositorio
 devctx skeleton src/api/client.ts          # la estructura de un archivo
+devctx compress src/api                    # firmas de una carpeta, archivo o glob
 ```
 
 Los agentes usan `read_symbol`, `get_references`, `impact_analysis`,
-`traverse`, `repo_map` y `skeleton`; cuál cuándo, [más abajo](#qué-herramienta-cuándo).
+`traverse`, `repo_map`, `skeleton` y `compress`; cuál cuándo, [más abajo](#qué-herramienta-cuándo).
 
 ## Por qué existe
 
@@ -139,6 +140,42 @@ declarados; no hay resolución de sobrecargas por tipo de argumento (Java elige
 por aridad); no hay análisis de flujo. `confidence` dice cuánto se puede confiar
 en cada arista, y se midió (ver abajo).
 
+### Aristas precisas desde SCIP (opcional)
+
+El grafo heurístico es el predeterminado y funciona sobre cualquier checkout.
+Cuando hay un índice SCIP, una segunda pasada actualiza las ocurrencias que
+coinciden a destinos de precisión de compilador: `confidence = high`,
+`resolution = scip`, `edge_source = scip` (o `scip-added` si las heurísticas
+no habían escrito esa ocurrencia). `callers`, `impact_analysis`,
+`detect_changes`, `traverse` y `get_references` leen `live_edges`, así que
+siguen el destino actualizado. `get_references` añade `edge_source: scip` o
+`scip-added` en esas filas. Sin archivo de índice no cambia nada.
+
+Se busca, en este orden: `graph.scip.mode: off` o `DEVCTX_SCIP=off`;
+`devctx index --scip RUTA`; `graph.scip.indexes`; `index.scip`,
+`.devctx/index.scip`, `.devctx/*.scip`.
+
+```yaml
+graph:
+  scip:
+    mode: auto
+    indexes: []
+```
+
+`devctx scip import [RUTA…]` aplica índices a la rama actual sin reindexar
+entero (hay que detener el servidor del proyecto antes). Un índice cambiado o
+borrado fuerza un re-link heurístico completo en el siguiente `index`.
+
+No se consulta LSP: haría falta un servidor vivo por lenguaje, un proyecto que
+compile y un segundo ciclo de vida. SCIP es un archivo, offline.
+
+| Lenguaje | Indexador | Comando típico |
+|---|---|---|
+| Rust | rust-analyzer | `rust-analyzer scip .` |
+| TypeScript / JavaScript | scip-typescript | `scip-typescript index` |
+| Java / Kotlin / Scala | scip-java | `scip-java index` (necesita un build) |
+| Python | scip-python | `scip-python index .` |
+
 ### Qué resuelve, por lenguaje
 
 Cada fila está respaldada por un test; los nombres de los tests están en un
@@ -251,12 +288,13 @@ Cualquier otra cosa no se indexa.
 | ¿Qué se rompe si lo cambio (llamadores y llamados, transitivos)? | `impact_analysis` |
 | ¿Qué contiene esta clase, qué implementa esta interfaz, quién importa o usa este tipo — salto a salto, por cualquier relación? | `traverse` |
 | Soy nuevo en esta zona: ¿cuáles son sus piezas centrales? | `repo_map`, con un foco |
+| Quiero las firmas de esta carpeta o glob, sin cuerpos | `compress` |
 | ¿Dónde está, en este archivo, lo que busco? | `skeleton`, y después `read_symbol` / `read_file` sobre el rango |
 
 `get_references` es un salto y lista ocurrencias; `impact_analysis` recorre
 `calls` e `instantiates` (más el dispatch) hasta una profundidad, con tope por
 dirección; `traverse` recorre las relaciones que elijas, y devuelve también las
-aristas. `repo_map` y `skeleton` dan firmas, nunca código: ubican, no
+aristas. `repo_map`, `skeleton` y `compress` dan firmas, nunca código: ubican, no
 reemplazan la lectura.
 
 ## Operaciones
@@ -624,6 +662,28 @@ de la tool — incluido un archivo que el índice no tiene — un 500 con `error
 nunca un 404); un serve anterior a la tool responde 404, que el cliente
 traduce a "reinicialo: `devctx serve --stop`". Desde la terminal: `devctx skeleton
 src/api/client.ts`.
+
+### `compress` — firmas de un repo, ruta o glob
+
+Un esqueleto comprimido del árbol de trabajo: tipos, funciones, métodos, ítems
+exportados y la primera línea de cada docstring; los cuerpos se reemplazan por
+`…`. Se parsea en vivo con tree-sitter (Python, JavaScript, TypeScript/TSX, Go,
+Java, Rust). Aplican las reglas de ignore (`.gitignore`, `indexing.exclude`) y
+el sandbox de `read_file`. Complementa a `repo_map`: el mapa es un recorte
+rankeado del grafo; `compress` muestra las firmas de los archivos que pedís.
+
+| Parámetro | Significado |
+|---|---|
+| `path` | Un archivo, directorio o glob (`src/**/*.rs`). Vacío: todo el repositorio |
+| `glob` | Filtro glob extra, después de `path` |
+| `max_tokens` / `budget` | Tokens que puede ocupar (default 1024; se usan al menos 256, como máximo `DEVCTX_MAX_OUTPUT_TOKENS`; 0 se rechaza) |
+| `language` | Solo archivos de este lenguaje |
+| `focus_files` / `focus_symbols` / `query` | El mismo foco que `repo_map`: si el grafo está al día, los archivos se ordenan con ese PageRank |
+| `format` | `text` / `compact` (default), `markdown` o `json` |
+
+No hace falta `devctx index --full`: si falta el grafo, se omite el ranking y
+los archivos se listan por ruta. Por HTTP: `GET /compress?path=…&glob=…&max_tokens=…`.
+Desde la terminal: `devctx compress src/api --glob '**/*.ts' --max-tokens 1500`.
 
 ### `read_symbol(nombre)` — la definición
 

@@ -11,7 +11,7 @@ use serde_json::Value;
 /// How a tool answer is serialized for the MCP client.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OutputFormat {
-    /// The historical JSON (or native text of `repo_map` / `skeleton` / …).
+    /// The historical JSON (or native text of `repo_map` / `skeleton` / `compress` / …).
     Json,
     /// Compact markdown/text.
     Compact,
@@ -54,7 +54,7 @@ pub fn resolve(per_call: Option<&str>) -> Result<OutputFormat, String> {
 ///
 /// JSON (the default) returns `out` unchanged. Compact turns a JSON object or
 /// array into markdown; a tool that already answers text (`repo_map`,
-/// `skeleton`, `read_file`, `build_context`, `summarize`) is left as it is.
+/// `skeleton`, `compress`, `read_file`, `build_context`, `summarize`) is left as it is.
 pub fn emit(tool: &str, per_call: Option<&str>, out: String) -> Result<String, String> {
     match resolve(per_call)? {
         OutputFormat::Json => Ok(out),
@@ -81,6 +81,7 @@ pub fn compact(tool: &str, out: &str) -> String {
         "traverse" => compact_traverse(&value),
         "repo_map" => compact_repo_map(&value),
         "skeleton" => compact_skeleton(&value),
+        "compress" => compact_compress(&value),
         "recall" | "memory_context" | "memories_by_symbol" | "memories_by_file" => {
             compact_memories(tool, &value)
         }
@@ -385,6 +386,13 @@ fn compact_skeleton(v: &Value) -> String {
         return text.to_string();
     }
     compact_generic("skeleton", v)
+}
+
+fn compact_compress(v: &Value) -> String {
+    if let Some(text) = v.get("text").and_then(|t| t.as_str()) {
+        return text.to_string();
+    }
+    compact_generic("compress", v)
 }
 
 fn compact_memories(tool: &str, v: &Value) -> String {

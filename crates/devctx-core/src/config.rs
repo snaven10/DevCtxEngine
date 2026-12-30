@@ -569,6 +569,67 @@ pub struct ProjectConfig {
     /// `mcp:` section.
     #[serde(default)]
     pub mcp: McpCfg,
+    /// `graph:` section — optional precise resolution of the symbol graph.
+    #[serde(default)]
+    pub graph: GraphCfg,
+}
+
+/// `graph:` section.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct GraphCfg {
+    /// SCIP indexes that upgrade heuristic call/reference edges after the
+    /// link pass. Absent or empty: look for well-known `index.scip` files.
+    #[serde(default)]
+    pub scip: ScipCfg,
+}
+
+/// `graph.scip:` — optional, offline, compiler-grade edge resolution.
+///
+/// Default (`mode: auto`, no paths): if `index.scip`, `.devctx/index.scip` or
+/// `.devctx/*.scip` exists, the next `index` imports it; if none exists, the
+/// graph stays as the tree-sitter heuristics left it.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ScipCfg {
+    /// `auto` (default): import when an index file is found. `off`: never.
+    /// `on`: same as `auto`, and warn when no index is found.
+    #[serde(default = "default_scip_mode")]
+    pub mode: String,
+    /// SCIP index paths, absolute or relative to the repository root. Empty:
+    /// the well-known locations above.
+    #[serde(default)]
+    pub indexes: Vec<String>,
+}
+
+fn default_scip_mode() -> String {
+    "auto".to_string()
+}
+
+impl Default for ScipCfg {
+    fn default() -> Self {
+        ScipCfg {
+            mode: default_scip_mode(),
+            indexes: Vec::new(),
+        }
+    }
+}
+
+impl ScipCfg {
+    /// Whether SCIP import is allowed (`mode` is not `off`).
+    pub fn enabled(&self) -> bool {
+        match std::env::var("DEVCTX_SCIP") {
+            Ok(v) => match v.trim().to_ascii_lowercase().as_str() {
+                "0" | "false" | "off" | "no" => false,
+                "1" | "true" | "on" | "yes" | "auto" => true,
+                _ => !self.mode.eq_ignore_ascii_case("off"),
+            },
+            Err(_) => !self.mode.eq_ignore_ascii_case("off"),
+        }
+    }
+
+    /// `mode: on` — warn when no index file is found.
+    pub fn required(&self) -> bool {
+        self.mode.eq_ignore_ascii_case("on")
+    }
 }
 
 /// `mcp:` section: how the MCP server talks to the agent.
@@ -800,6 +861,21 @@ mod tests {
         assert_eq!(defaults.mcp.output_format(), "json");
         let cfg = ProjectConfig::from_yaml("mcp:\n  output: compact\n").unwrap();
         assert_eq!(cfg.mcp.output_format(), "compact");
+    }
+
+    #[test]
+    fn graph_scip_defaults_to_auto_and_round_trips() {
+        let defaults = ProjectConfig::default();
+        assert_eq!(defaults.graph.scip.mode, "auto");
+        assert!(defaults.graph.scip.indexes.is_empty());
+        assert!(defaults.graph.scip.enabled());
+        let cfg = ProjectConfig::from_yaml(
+            "graph:\n  scip:\n    mode: off\n    indexes: [\"index.scip\", \"ts/index.scip\"]\n",
+        )
+        .unwrap();
+        assert_eq!(cfg.graph.scip.mode, "off");
+        assert_eq!(cfg.graph.scip.indexes, ["index.scip", "ts/index.scip"]);
+        assert!(!cfg.graph.scip.enabled());
     }
 
     /// A new project should start on the fast path. HNSW measured 84 ms → 49 ms

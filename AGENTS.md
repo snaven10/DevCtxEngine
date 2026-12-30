@@ -239,7 +239,8 @@ Reckon **an hour per ~1400 files** on 8 cores. Things to know:
   branch), after `devctx serve --stop`. 0.10 writes a symbol graph a 0.9 index
   lacks; until then `index_status` says `extractor_stale: true`, the old graph
   tools answer the 0.9 way with a `warning`, and `traverse`, `repo_map` and
-  `skeleton` answer an error asking for it. Hooks and incremental runs never
+  `skeleton` answer an error asking for it. `compress` still answers: it
+  parses the work tree and skips ranking when the graph is missing. Hooks and incremental runs never
   clear it. Thanks to the vector reuse above it costs parsing plus the link
   pass, not the embedder: measured while 0.10 was built (2026-10-06/07,
   release, `minilm-l6`), 24.8–54.9 s per `--full` after an extractor change
@@ -349,6 +350,8 @@ branch_fallback?, warning?}`, never a bare array. Check `omitted` and
 `grep` is exact substring / regex search (trigram index). `index_status`
 reports `trigram_ready`; if it is false, run `devctx index` (incremental is
 enough) so the trigram rows catch up.
+`repo_map`, `skeleton` and `compress` answer text (JSON with `format: "json"`).
+`compress` is the signatures-only view of a path or glob; `devctx compress --help`.
 
 **Default excludes change what is indexed.** `node_modules/`, `dist/`, `vendor/`,
 `third_party/`, `bower_components/`, `*.min.js`, `*.generated.*` and the

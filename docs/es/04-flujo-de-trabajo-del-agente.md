@@ -34,6 +34,7 @@ rara existe por un incidente en producción.
 | ¿Qué se rompe si lo cambio? | `impact_analysis` |
 | ¿Qué contiene esta clase, qué la implementa, quién usa este tipo? | `traverse` |
 | ¿Por dónde empiezo en este repositorio? | `repo_map` (con un foco; `max_tokens` acota el mapa) |
+| ¿Cuáles son las firmas de esta carpeta o glob? | `compress` |
 | ¿Dónde está, en este archivo, lo que busco? | `skeleton` |
 | ¿Por qué está escrito así? | `memories_by_symbol` / `memories_by_file` |
 | ¿Qué sabemos de X? | `recall` |
@@ -77,7 +78,8 @@ impact_analysis("verify_token")  → el radio de impacto, transitivo
 ```
 
 Para ubicarte antes de eso: `repo_map(query: "verify_token")` lista las firmas
-que lo rodean, rankeadas; `skeleton("src/auth/token.rs")` muestra dónde está cada
+que lo rodean, rankeadas; `compress(path: "src/auth")` lista las firmas de esa
+carpeta con los cuerpos elididos; `skeleton("src/auth/token.rs")` muestra dónde está cada
 cosa en un archivo; `traverse` recorre las relaciones que `impact_analysis` no
 recorre (qué contiene un tipo, qué lo implementa, quién lo importa).
 
