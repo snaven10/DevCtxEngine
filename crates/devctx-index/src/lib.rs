@@ -15,6 +15,7 @@ pub mod id;
 mod link;
 mod pagerank;
 pub mod pipeline;
+pub mod scip;
 mod tsconfig;
 
 pub use devctx_chunk::content_hash;
@@ -33,6 +34,7 @@ pub use pipeline::{
     build_exclude, path_kept_out_of_index, run, IndexRequest, IndexResult, ProgressSink,
     GENERATION_META_KEY, PENDING_FTS_META_KEY, PENDING_HNSW_META_KEY,
 };
+pub use scip::{apply_indexes, discover as discover_scip, ScipStats};
 
 #[cfg(test)]
 mod tests {
@@ -4946,5 +4948,131 @@ public class A extends B implements C {
             PENDING_HNSW_META_KEY
         );
         assert_eq!(devctx_store::compact::PENDING_FTS_KEY, PENDING_FTS_META_KEY);
+    }
+
+    fn write_scip(dir: &Path, docs: Vec<crate::scip::ScipDocument>) {
+        let idx = crate::scip::FixtureIndex {
+            tool: "fixture".into(),
+            documents: docs,
+            external_symbols: vec![],
+        };
+        std::fs::write(dir.join("index.scip"), crate::scip::encode_index(&idx)).unwrap();
+    }
+
+    fn scip_occ(line0: i32, symbol: &str, roles: i32) -> crate::scip::ScipOccurrence {
+        crate::scip::ScipOccurrence {
+            start_line: line0,
+            symbol: symbol.into(),
+            symbol_roles: roles,
+        }
+    }
+
+    /// Without a SCIP file the graph stays heuristic: two `save` definitions
+    /// leave `run`'s call undecided.
+    #[test]
+    fn without_a_scip_index_homonym_calls_stay_heuristic() {
+        let (dir, repo) = graph_repo(
+            "scip_off",
+            &[
+                ("one.py", "def save():\n    pass\n"),
+                ("two.py", "def save():\n    pass\n"),
+                ("app.py", "def run():\n    save()\n"),
+            ],
+        );
+        let store = Store::open_in_memory(DIM).unwrap();
+        index_branch(&store, &dir, "main", true);
+        let edges = store.file_symbol_edges(&repo, "main", "app.py").unwrap();
+        let call = edges
+            .iter()
+            .find(|e| e.dst_name == "save" || e.dst_name.ends_with("save"));
+        let call = call.expect("call to save");
+        assert_eq!(call.edge_source, "treesitter");
+        assert_ne!(call.resolution.as_deref(), Some("scip"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A fixture SCIP index picks one of two homonyms and marks the edge.
+    #[test]
+    fn scip_upgrades_a_homonym_call_to_the_definition_it_names() {
+        let (dir, repo) = graph_repo(
+            "scip_on",
+            &[
+                ("one.py", "def save():\n    pass\n"),
+                ("two.py", "def save():\n    pass\n"),
+                ("app.py", "def run():\n    save()\n"),
+            ],
+        );
+        write_scip(
+            &dir,
+            vec![
+                crate::scip::ScipDocument {
+                    relative_path: "one.py".into(),
+                    occurrences: vec![scip_occ(0, "scip-python python demo 0.1 one/save().", 1)],
+                },
+                crate::scip::ScipDocument {
+                    relative_path: "two.py".into(),
+                    occurrences: vec![scip_occ(0, "scip-python python demo 0.1 two/save().", 1)],
+                },
+                crate::scip::ScipDocument {
+                    relative_path: "app.py".into(),
+                    occurrences: vec![scip_occ(1, "scip-python python demo 0.1 one/save().", 8)],
+                },
+            ],
+        );
+        let store = Store::open_in_memory(DIM).unwrap();
+        let res = index_branch(&store, &dir, "main", true);
+        assert!(
+            res.scip_upgraded + res.scip_added > 0,
+            "scip should touch the call: {res:?}"
+        );
+        let one = store.file_symbols(&repo, "main", "one.py").unwrap();
+        let two = store.file_symbols(&repo, "main", "two.py").unwrap();
+        let save_one = symbol(&one, "save").id;
+        let save_two = symbol(&two, "save").id;
+        let edges = store.file_symbol_edges(&repo, "main", "app.py").unwrap();
+        let call = edges
+            .iter()
+            .find(|e| e.kind == "calls" && (e.dst_name == "save" || e.dst_name.ends_with("save")))
+            .expect("call to save");
+        assert_eq!(call.dst_id, Some(save_one), "{call:?}");
+        assert_ne!(call.dst_id, Some(save_two));
+        assert_eq!(call.confidence.as_deref(), Some("high"));
+        assert_eq!(call.resolution.as_deref(), Some("scip"));
+        assert!(
+            call.edge_source == "scip" || call.edge_source == "scip-added",
+            "{call:?}"
+        );
+
+        let opts = devctx_store::ImpactOptions {
+            min_confidence: devctx_store::MinConfidence::High,
+            ..Default::default()
+        };
+        let one_impact = store
+            .impact_graph(&repo, "main", "save", Some("one.py"), &opts)
+            .unwrap();
+        let names: Vec<_> = one_impact
+            .upstream
+            .nodes
+            .iter()
+            .map(|n| n.symbol.as_str())
+            .collect();
+        assert!(
+            names.contains(&"run"),
+            "precise callers of one.save: {names:?} {one_impact:?}"
+        );
+        let two_impact = store
+            .impact_graph(&repo, "main", "save", Some("two.py"), &opts)
+            .unwrap();
+        let two_names: Vec<_> = two_impact
+            .upstream
+            .nodes
+            .iter()
+            .map(|n| n.symbol.as_str())
+            .collect();
+        assert!(
+            !two_names.contains(&"run"),
+            "two.save must not inherit the SCIP caller: {two_names:?}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

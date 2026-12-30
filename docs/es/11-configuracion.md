@@ -63,6 +63,11 @@ summarization:
 
 mcp:
   output: json                 # json (default) | compact — respuestas de tools MCP
+
+graph:
+  scip:
+    mode: auto                 # auto | off | on — importa índices SCIP si aparecen
+    indexes: []                # rutas extra; vacío => index.scip / .devctx/*.scip
 ```
 
 **Dónde acaba la base de datos.** Manda `storage.db_path`; luego
