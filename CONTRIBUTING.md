@@ -9,6 +9,9 @@ TMPDIR=/var/tmp cargo test --workspace
 The build compiles DuckDB from source (20-25 minutes on 8 cores, once per
 profile); see `AGENTS.md`.
 
+The public evaluation suite is separate: it is not run by `cargo test`. See
+[`docs/14-public-evaluation.md`](docs/14-public-evaluation.md).
+
 ### The test model cache
 
 Tests that embed text need an embedding model (~90 MB). They share one cache

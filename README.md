@@ -266,6 +266,7 @@ reports `mcp.binary_replaced`). Details in
 - [Configuration](docs/11-configuration.md) — project and central config, environment variables, MCP clients
 - [The Central Store](docs/12-central-store.md) — registry, global memories, the daemon
 - [Keeping the index fresh](docs/13-keeping-the-index-fresh.md) — hooks, watch, reindex, exclusions
+- [Public evaluation](docs/14-public-evaluation.md) — CoSQA retrieval quality and session payload (tool calls, tokens, cost)
 - [Architecture](docs/02-architecture.md) · [Models & tuning](docs/09-models-and-tuning.md) · [Design decisions](docs/08-design-decisions.md)
 - [Changelog](CHANGELOG.md) — what changed per release, including upgrade notes
 - [Contributing](CONTRIBUTING.md) — running the tests and the test model cache

@@ -1,0 +1,77 @@
+{
+  "repo": "DevCtxEngine",
+  "tasks": [
+    {
+      "id": "rrf-fusion",
+      "question": "How does reciprocal rank fusion combine the two retrievers?",
+      "gold_file": "crates/devctx-core/src/rank.rs",
+      "grep": ["reciprocal rank", "RRF_K", "fuse_by_rank"]
+    },
+    {
+      "id": "memory-dedup",
+      "question": "How are memories deduplicated when saving?",
+      "gold_file": "crates/devctx-memory/src/lib.rs",
+      "grep": ["dedup", "topic key", "remember"]
+    },
+    {
+      "id": "compact-mcp",
+      "question": "Where is compact MCP output rendered from JSON tool answers?",
+      "gold_file": "crates/devctx-mcp/src/format.rs",
+      "grep": ["compact_search", "OutputFormat", "DEVCTX_MCP_FORMAT"]
+    },
+    {
+      "id": "wal-checkpoint",
+      "question": "Why is the WAL checkpointed before the server exits?",
+      "gold_file": "crates/devctx-store/src/store.rs",
+      "grep": ["checkpoint", "WAL"]
+    },
+    {
+      "id": "hnsw-default",
+      "question": "Is the HNSW index on by default and why?",
+      "gold_file": "crates/devctx-core/src/config.rs",
+      "grep": ["hnsw", "recall@10"]
+    },
+    {
+      "id": "model-registry",
+      "question": "Which embedding models are registered and what dimension is minilm-l6?",
+      "gold_file": "crates/devctx-embed/src/registry.rs",
+      "grep": ["minilm-l6", "LOCAL_MODELS"]
+    },
+    {
+      "id": "hybrid-search",
+      "question": "How does hybrid search fuse vector and keyword results?",
+      "gold_file": "crates/devctx-search/src/lib.rs",
+      "grep": ["SearchMode::Hybrid", "Reciprocal", "RRF"]
+    },
+    {
+      "id": "serve-stop",
+      "question": "How does serve --stop decide it is safe to signal a process?",
+      "gold_file": "crates/devctx-cli/src/remote.rs",
+      "grep": ["serve --stop", "stop_server", "Ownership"]
+    },
+    {
+      "id": "repo-map-budget",
+      "question": "How does repo_map stay within a token budget?",
+      "gold_file": "crates/devctx-mcp/src/repo_map.rs",
+      "grep": ["max_tokens", "token_budget", "budget"]
+    },
+    {
+      "id": "index-pipeline",
+      "question": "Where does the indexing pipeline run git diff, parse, chunk and embed?",
+      "gold_file": "crates/devctx-index/src/pipeline.rs",
+      "grep": ["content_hash", "embed", "pipeline"]
+    },
+    {
+      "id": "default-excludes",
+      "question": "Which directories are excluded from indexing by default?",
+      "gold_file": "crates/devctx-core/src/config.rs",
+      "grep": ["node_modules", "include_build", "exclude"]
+    },
+    {
+      "id": "hooks-install",
+      "question": "How are git hooks installed to keep the index fresh?",
+      "gold_file": "crates/devctx-cli/src/hooks.rs",
+      "grep": ["hooks install", "post-commit", "GIT_"]
+    }
+  ]
+}
