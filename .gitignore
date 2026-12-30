@@ -28,3 +28,8 @@
 
 # Python bytecode (scripts/graph-eval)
 __pycache__/
+
+# Public evaluation suite: downloaded datasets, sandboxes, generated reports
+.devctx-eval/
+eval-out/
+eval-out-*/

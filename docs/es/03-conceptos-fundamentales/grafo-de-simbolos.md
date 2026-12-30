@@ -140,6 +140,42 @@ declarados; no hay resolución de sobrecargas por tipo de argumento (Java elige
 por aridad); no hay análisis de flujo. `confidence` dice cuánto se puede confiar
 en cada arista, y se midió (ver abajo).
 
+### Aristas precisas desde SCIP (opcional)
+
+El grafo heurístico es el predeterminado y funciona sobre cualquier checkout.
+Cuando hay un índice SCIP, una segunda pasada actualiza las ocurrencias que
+coinciden a destinos de precisión de compilador: `confidence = high`,
+`resolution = scip`, `edge_source = scip` (o `scip-added` si las heurísticas
+no habían escrito esa ocurrencia). `callers`, `impact_analysis`,
+`detect_changes`, `traverse` y `get_references` leen `live_edges`, así que
+siguen el destino actualizado. `get_references` añade `edge_source: scip` o
+`scip-added` en esas filas. Sin archivo de índice no cambia nada.
+
+Se busca, en este orden: `graph.scip.mode: off` o `DEVCTX_SCIP=off`;
+`devctx index --scip RUTA`; `graph.scip.indexes`; `index.scip`,
+`.devctx/index.scip`, `.devctx/*.scip`.
+
+```yaml
+graph:
+  scip:
+    mode: auto
+    indexes: []
+```
+
+`devctx scip import [RUTA…]` aplica índices a la rama actual sin reindexar
+entero (hay que detener el servidor del proyecto antes). Un índice cambiado o
+borrado fuerza un re-link heurístico completo en el siguiente `index`.
+
+No se consulta LSP: haría falta un servidor vivo por lenguaje, un proyecto que
+compile y un segundo ciclo de vida. SCIP es un archivo, offline.
+
+| Lenguaje | Indexador | Comando típico |
+|---|---|---|
+| Rust | rust-analyzer | `rust-analyzer scip .` |
+| TypeScript / JavaScript | scip-typescript | `scip-typescript index` |
+| Java / Kotlin / Scala | scip-java | `scip-java index` (necesita un build) |
+| Python | scip-python | `scip-python index .` |
+
 ### Qué resuelve, por lenguaje
 
 Cada fila está respaldada por un test; los nombres de los tests están en un

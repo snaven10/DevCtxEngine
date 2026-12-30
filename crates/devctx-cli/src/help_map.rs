@@ -50,7 +50,7 @@ pub fn text(lang: Language) -> String {
 const EN: &str = "\
 Commands by job:
   Set up        init · models · mcp configure · projects add
-  Index         index · reindex · watch · hooks install · status · repair · compact
+  Index         index · reindex · watch · hooks install · status · repair · compact · scip import
   Read code     search · symbol · context · map · skeleton · compress · impact · detect-changes · traverse · routes · summarize
   Memory        remember · recall · memory-stats · memory-forget · memories export|import
   Interfaces    tui · web · api · mcp · serve
@@ -81,7 +81,7 @@ Set DEVCTX_LANG=es for this summary in Spanish.";
 const ES: &str = "\
 Comandos por tarea:
   Configurar    init · models · mcp configure · projects add
-  Indexar       index · reindex · watch · hooks install · status · repair · compact
+  Indexar       index · reindex · watch · hooks install · status · repair · compact · scip import
   Leer código   search · symbol · context · map · skeleton · compress · impact · detect-changes · traverse · routes · summarize
   Memoria       remember · recall · memory-stats · memory-forget · memories export|import
   Interfaces    tui · web · api · mcp · serve

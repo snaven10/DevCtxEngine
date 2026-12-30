@@ -136,6 +136,58 @@ for-each elements and declared return types; no overload resolution by
 argument types (Java picks by arity); no flow analysis. `confidence` says how
 much each edge can be trusted, and it was measured (see below).
 
+### Precise edges from SCIP (optional)
+
+The heuristic graph is the default and works on any checkout. When a SCIP
+index is available, a second pass upgrades matching occurrences to
+compiler-grade destinations:
+
+| Field | Heuristic | After SCIP |
+|---|---|---|
+| `confidence` | `high` / `medium` / `low` | `high` |
+| `resolution` | `self`, `import`, `name_only`, … | `scip` |
+| `edge_source` | `treesitter` | `scip` (upgraded) or `scip-added` (the heuristics never wrote that occurrence) |
+
+`callers`, `impact_analysis`, `detect_changes`, `traverse` and `get_references`
+read `live_edges`, so they follow the upgraded destination. `get_references`
+adds `edge_source: scip` or `scip-added` on those rows. Without an index file
+nothing changes.
+
+Discovery (first match wins):
+
+1. `graph.scip.mode: off` or `DEVCTX_SCIP=off` — never import
+2. `devctx index --scip PATH` (repeatable)
+3. `graph.scip.indexes` in `.devctx/config.yaml`
+4. `index.scip`, then `.devctx/index.scip`, then `.devctx/*.scip`
+
+```yaml
+graph:
+  scip:
+    mode: auto                 # auto (default) | off | on
+    indexes: []                # empty => the well-known files above
+```
+
+`devctx scip import [PATH…]` applies indexes to the current branch without a
+full reindex (stop the project server first). A changed or removed index
+forces a full heuristic re-link on the next `index`, then SCIP is applied
+again.
+
+LSP is not queried. A language server needs a live process per language, a
+project that builds, and a second lifecycle; a SCIP file is offline and
+language-agnostic at import time.
+
+#### Generating an index
+
+| Language | Indexer | Typical command |
+|---|---|---|
+| Rust | rust-analyzer | `rust-analyzer scip .` (writes `index.scip`) |
+| TypeScript / JavaScript | scip-typescript | `scip-typescript index` |
+| Java / Kotlin / Scala | scip-java | `scip-java index` (needs a build) |
+| Python | scip-python | `scip-python index .` |
+
+Place the resulting `index.scip` at the repository root, or point
+`graph.scip.indexes` at it, then run `devctx index`.
+
 ### What it resolves, by language
 
 Each row is backed by a test; the test names are in a comment in this page's
