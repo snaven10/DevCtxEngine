@@ -18,6 +18,7 @@ devctx-core.workspace = true
 devctx-store = { path = "../devctx-store" }
 devctx-embed = { path = "../devctx-embed" }
 devctx-index = { path = "../devctx-index" }
+devctx-parse = { path = "../devctx-parse" }
 devctx-rerank = { path = "../devctx-rerank" }
 devctx-memory = { path = "../devctx-memory" }
 devctx-search = { path = "../devctx-search" }

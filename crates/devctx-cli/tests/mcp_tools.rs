@@ -826,6 +826,26 @@ fn traverse_refuses_a_depth_over_four() {
     assert!(message.contains("between 1 and 4"), "{message}");
 }
 
+/// `compress` is a tool of the MCP, and a budget of 0 is refused with its
+/// message before any server is reached.
+#[test]
+fn compress_refuses_a_budget_of_zero() {
+    let tmp = Tmp::new("compress_budget");
+    let home = tmp.home();
+    let repo = tmp.repo("proj");
+    devctx(&home, &repo, &["projects", "add", ".", "--init"]);
+    let message = call_tool_error(
+        &home,
+        &repo,
+        "compress",
+        serde_json::json!({ "max_tokens": 0 }),
+    );
+    assert!(
+        message.contains("max_tokens") || message.contains("budget"),
+        "{message}"
+    );
+}
+
 /// PLAN-009 TASK-014: `skeleton` is a tool of the MCP, and an empty `file`
 /// is refused with its message before any server is reached.
 #[test]

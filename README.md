@@ -254,7 +254,7 @@ reports `mcp.binary_replaced`). Details in
 | `devctx-index` | pipeline: git diff → parse → chunk → embed → store (incremental) | F4 |
 | `devctx-rerank` | cross-encoder reranking (fastembed BGE) + no-op fallback | F5 |
 | `devctx-search` | search orchestration: vector / keyword / hybrid (RRF) + rerank | F8 |
-| `devctx-mcp` | MCP server (rmcp, stdio): 28 tools for search, graph, routes, memory, and index management | F6 |
+| `devctx-mcp` | MCP server (rmcp, stdio): 29 tools for search, graph, routes, memory, and index management | F6 |
 | `devctx-memory` | memory engine: remember (dedup) + recall (intro/chunk blend) | F7 |
 | `devctx-summarize` | summarization: extractive (default) + OpenAI + local flan-t5 | F9 |
 | `devctx-api` | HTTP REST API (axum) reusing the MCP engine, Bearer-token auth | F9 |

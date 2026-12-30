@@ -6,6 +6,15 @@ is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 
 ## Unreleased
 
+### Compressed skeleton (`compress`)
+
+- New tool `compress` (CLI `devctx compress`, MCP `compress`, `GET /compress`):
+  signatures-only view of a repository, path or glob. Tree-sitter parse of the
+  work tree, bodies replaced by `…`, docstring first lines kept. Honours ignore
+  rules and the `read_file` sandbox. Token budget (`max_tokens` / `budget`,
+  default 1024) and compact/markdown/JSON output. When the symbol graph is
+  current, files are ranked with the same PageRank as `repo_map`.
+
 - Public evaluation suite (`cargo run -p devctx-eval --bin eval`): retrieval
   quality on a CoSQA sample (recall@k, MRR, nDCG@10 for keyword / vector /
   hybrid) and a scripted session benchmark comparing grep-and-read with
