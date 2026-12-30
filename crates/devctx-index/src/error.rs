@@ -43,4 +43,8 @@ pub enum IndexError {
         /// Store dimension.
         store: usize,
     },
+
+    /// A SCIP index could not be read or applied.
+    #[error("scip: {0}")]
+    Scip(String),
 }

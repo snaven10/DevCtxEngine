@@ -62,6 +62,11 @@ summarization:
 
 mcp:
   output: json                 # json (default) | compact — MCP tool answers
+
+graph:
+  scip:
+    mode: auto                 # auto | off | on — import SCIP indexes when found
+    indexes: []                # extra paths; empty => index.scip / .devctx/*.scip
 ```
 
 ### Default excludes
@@ -287,3 +292,4 @@ It does not restart a running server, so it does not help here either.
 | Move models off the system disk | `DEVCTX_MODEL_CACHE` |
 | See what a project is configured with | `devctx projects show <name>` |
 | Share a lesson between projects | `devctx remember … --scope global` |
+| Prefer compiler-grade call edges | Drop `index.scip` at the repo root, or set `graph.scip.indexes`, then `devctx index` |

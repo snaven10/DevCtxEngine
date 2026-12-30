@@ -1543,6 +1543,8 @@ fn do_index_inner(
         "chunks_reused": res.chunks_reused,
         "edges_discarded": res.edges_discarded,
         "edges_unresolved": res.edges_unresolved,
+        "scip_upgraded": res.scip_upgraded,
+        "scip_added": res.scip_added,
         "symbols": res.symbols,
         "chunks": res.chunks,
     });
