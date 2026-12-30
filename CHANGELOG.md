@@ -4,6 +4,14 @@ Notable changes per release. Dates are tag dates. The plan behind 0.8.3 – 0.9.
 is `plans/PLAN-008-robustez-y-salida-para-agentes/`; the one behind 0.10.0,
 `plans/PLAN-009-grafo-estatico-y-contexto/`.
 
+## Unreleased
+
+- Public evaluation suite (`cargo run -p devctx-eval --bin eval`): retrieval
+  quality on a CoSQA sample (recall@k, MRR, nDCG@10 for keyword / vector /
+  hybrid) and a scripted session benchmark comparing grep-and-read with
+  DevCtxEngine JSON vs compact payloads. Not part of `cargo test`. See
+  `docs/14-public-evaluation.md`.
+
 ## 0.11.0 — 2026-12-22
 
 Fixes and agent-facing tools on top of 0.10.0: sandboxing and offline
